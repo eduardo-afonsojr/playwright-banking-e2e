@@ -123,6 +123,15 @@ because otherwise Postman silently attaches the logged-in cookie to the
   with no framework or database dependency. They are unit-tested
   exhaustively, including boundaries (exact balance, $0.01, NaN, sub-cent
   precision) and rule precedence.
+- **Property tests** (`*.property.test.ts`) state what must hold for every
+  input instead of a chosen few: all one million cent amounts up to $10,000
+  are accepted, balances stay exact to the cent over random transfer
+  sequences, and concurrent transfers never overdraw an account. They
+  exposed three real bugs the example-based tests had missed: a float
+  comparison that rejected 13% of valid amounts ($1.10 among them), rounding
+  drift in stored balances, and a race that let ten simultaneous $1,000
+  transfers take a $2,500 account to -$3,500. A failing random sequence
+  prints its seed; replay it with `PROPERTY_SEED=<seed> npm test`.
 - **API routes** are integration-tested by calling the handlers directly as
   functions against a real MongoDB: no HTTP server, but real persistence
   and real auth. Each Jest worker gets its own database
@@ -192,6 +201,16 @@ npm run dev               # app on http://localhost:3000
 ```
 
 Sign in with `jane.doe` / `Password123!`.
+
+Every gate in one command, before pushing:
+
+```bash
+npm run proof             # same gates as CI, against the production build
+npm run proof:fast        # lint, typecheck and Jest only
+```
+
+It stops at the first failure, uses its own database (`banking_gate`) and
+refuses to run unless `MONGODB_URI` points at localhost.
 
 Each test layer independently:
 

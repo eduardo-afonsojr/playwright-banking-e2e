@@ -12,7 +12,9 @@
     "test:api": "npm run seed && newman run api-tests/banking-api.postman_collection.json -e api-tests/local.postman_environment.json",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "proof": "scripts/proof-gate.sh",
+    "proof:fast": "scripts/proof-gate.sh --fast"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
