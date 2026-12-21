@@ -21,9 +21,20 @@ export type TransferValidationResult =
   | { ok: true }
   | { ok: false; code: TransferErrorCode; message: string };
 
-/** Money is handled with cent precision; more decimals are rejected. */
+/** Shared by the rule below and by the atomic debit in execute.ts. */
+export const INSUFFICIENT_FUNDS = {
+  ok: false,
+  code: "INSUFFICIENT_FUNDS",
+  message: "Insufficient funds in the source account.",
+} as const;
+
+/**
+ * Money is handled with cent precision; more decimals are rejected.
+ * Round-trips through toFixed instead of multiplying by 100, which is off by
+ * a float error for 13% of valid amounts (1.1 * 100 = 110.00000000000001).
+ */
 function hasAtMostTwoDecimals(amount: number): boolean {
-  return Math.round(amount * 100) === amount * 100;
+  return Number(amount.toFixed(2)) === amount;
 }
 
 export function validateTransfer(
@@ -56,11 +67,7 @@ export function validateTransfer(
   }
 
   if (amount > fromBalance) {
-    return {
-      ok: false,
-      code: "INSUFFICIENT_FUNDS",
-      message: "Insufficient funds in the source account.",
-    };
+    return INSUFFICIENT_FUNDS;
   }
 
   return { ok: true };

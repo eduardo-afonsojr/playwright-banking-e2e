@@ -3,7 +3,7 @@ import {
   accountsCollection,
   transactionsCollection,
 } from "@/lib/db/collections";
-import { validateTransfer } from "./validation";
+import { INSUFFICIENT_FUNDS, validateTransfer } from "./validation";
 import type { AccountDocument } from "@/types/models";
 
 export type TransferResult =
@@ -20,11 +20,23 @@ export type TransferResult =
     };
 
 /**
+ * Update that adds to a balance and rounds the result to cents, so float
+ * error cannot build up across transfers the way it does with a bare $inc.
+ */
+function addToBalance(amount: number) {
+  return [
+    { $set: { balance: { $round: [{ $add: ["$balance", amount] }, 2] } } },
+  ];
+}
+
+/**
  * Validates and executes a transfer between two accounts owned by the user.
  *
  * Note: a standalone MongoDB (no replica set) does not support multi-document
  * transactions, so the balance updates are sequential. Acceptable for a demo
  * app; a production system would use a replica set and a session transaction.
+ * Each update is still atomic on its own, which is what keeps concurrent
+ * transfers from overdrawing the source account.
  */
 export async function executeTransfer(params: {
   userId: ObjectId;
@@ -76,14 +88,16 @@ export async function executeTransfer(params: {
 
   const createdAt = new Date();
 
-  await accounts.updateOne(
-    { _id: fromAccount._id },
-    { $inc: { balance: -amount } },
+  // The balance validated above may already be stale, so the debit checks the
+  // funds again in the same atomic operation that spends them.
+  const debit = await accounts.updateOne(
+    { _id: fromAccount._id, balance: { $gte: amount } },
+    addToBalance(-amount),
   );
-  await accounts.updateOne(
-    { _id: toAccount._id },
-    { $inc: { balance: amount } },
-  );
+  if (debit.matchedCount === 0) {
+    return { ...INSUFFICIENT_FUNDS, status: 400 };
+  }
+  await accounts.updateOne({ _id: toAccount._id }, addToBalance(amount));
 
   const transactions = await transactionsCollection();
   await transactions.insertMany([
