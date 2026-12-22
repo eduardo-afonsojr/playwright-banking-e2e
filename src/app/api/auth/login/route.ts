@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { routeHandler } from "@/lib/api/route-handler";
 import { usersCollection } from "@/lib/db/collections";
 import { verifyPassword } from "@/lib/auth/password";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 
-export async function POST(request: Request) {
+export const POST = routeHandler(async (request: Request) => {
   let body: { username?: unknown; password?: unknown };
   try {
     body = await request.json();
@@ -45,4 +46,4 @@ export async function POST(request: Request) {
     maxAge: 24 * 60 * 60,
   });
   return response;
-}
+});

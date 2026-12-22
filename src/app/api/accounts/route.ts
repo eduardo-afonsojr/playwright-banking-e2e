@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { routeHandler } from "@/lib/api/route-handler";
 import { accountsCollection } from "@/lib/db/collections";
 import { getAuthenticatedUser } from "@/lib/auth/session";
 import { toAccountDto } from "@/lib/serialize";
 
-export async function GET() {
+export const GET = routeHandler(async () => {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json(
@@ -19,4 +20,4 @@ export async function GET() {
     .toArray();
 
   return NextResponse.json({ accounts: userAccounts.map(toAccountDto) });
-}
+});
