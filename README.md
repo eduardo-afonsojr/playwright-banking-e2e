@@ -45,6 +45,18 @@ date-range filtering has meaningful data. The CLI (`npm run seed`), the
 Playwright fixtures, and the Jest integration tests all import the same
 module, so test data cannot drift from the app.
 
+### Keeping the public demo healthy
+
+Anyone can sign in to the live demo and change its data, and MongoDB Atlas
+pauses free clusters that nobody uses. A daily Vercel Cron job
+(`/api/cron/reset-demo`, protected by `CRON_SECRET`) handles both: it restores
+the demo user's accounts, which also keeps the cluster active and the history
+dates recent.
+
+If the database is unreachable anyway, the API answers 503 with a readable
+message, pages show an error screen with a retry button, and the app
+reconnects by itself once the database is back.
+
 ## Repository layout
 
 ```

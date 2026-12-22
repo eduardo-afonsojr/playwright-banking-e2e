@@ -842,6 +842,37 @@
       ]
     },
     {
+      "name": "Maintenance",
+      "item": [
+        {
+          "name": "Demo reset: without the cron secret",
+          "protocolProfileBehavior": { "disableCookies": true },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cron/reset-demo",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "cron", "reset-demo"]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Logout",
       "item": [
         {
