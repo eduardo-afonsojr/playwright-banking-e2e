@@ -13,6 +13,7 @@
  *
  * Extend this file instead of importing @playwright/test directly in specs.
  */
+import AxeBuilder from "@axe-core/playwright";
 import { test as base } from "@playwright/test";
 import { LoginPage } from "../pages/LoginPage";
 import { DashboardPage } from "../pages/DashboardPage";
@@ -25,6 +26,8 @@ interface TestFixtures {
   dashboardPage: DashboardPage;
   transferPage: TransferPage;
   historyPage: HistoryPage;
+  /** Lists the WCAG 2.1 A/AA violations of the page as it is right now. */
+  findAccessibilityViolations: () => Promise<string[]>;
 }
 
 interface WorkerFixtures {
@@ -59,6 +62,17 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   },
   historyPage: async ({ page }, use) => {
     await use(new HistoryPage(page));
+  },
+  findAccessibilityViolations: async ({ page }, use) => {
+    await use(async () => {
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      // One line per element, so a failure names exactly what to fix.
+      return violations.flatMap(({ id, nodes }) =>
+        nodes.map((node) => `${id}: ${node.target.join(" ")}`),
+      );
+    });
   },
 });
 

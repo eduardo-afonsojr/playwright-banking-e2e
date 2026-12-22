@@ -6,7 +6,6 @@
   --border: #e4e7ec;
   --text: #101828;
   --text-muted: #667085;
-  --text-soft: #98a2b3;
   --primary: #4f46e5;
   --primary-hover: #4338ca;
   --primary-soft: #eef2ff;
@@ -34,7 +33,6 @@
     --border: #262b36;
     --text: #e6e8ee;
     --text-muted: #9aa3b2;
-    --text-soft: #6b7484;
     --primary: #818cf8;
     --primary-hover: #93a0ff;
     --primary-soft: rgba(99, 102, 241, 0.16);
@@ -344,7 +342,7 @@ a {
 }
 
 .account-balance-label {
-  color: var(--text-soft);
+  color: var(--text-muted);
   font-size: 0.78rem;
   margin-bottom: 0.1rem;
 }
@@ -552,7 +550,7 @@ button.block {
 }
 
 .transfer-arrow {
-  color: var(--text-soft);
+  color: var(--text-muted);
   padding-bottom: 0.75rem;
 }
 
@@ -630,7 +628,7 @@ tbody tr:hover {
 }
 
 th {
-  color: var(--text-soft);
+  color: var(--text-muted);
   font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -787,7 +785,7 @@ td:first-child {
 }
 
 .page-link.disabled {
-  color: var(--text-soft);
+  color: var(--text-muted);
   cursor: default;
 }
 
@@ -866,7 +864,7 @@ td:first-child {
 }
 
 .activity-meta {
-  color: var(--text-soft);
+  color: var(--text-muted);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }

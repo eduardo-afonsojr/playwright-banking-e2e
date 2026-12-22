@@ -41,7 +41,11 @@ export function LoginForm() {
   return (
     <form onSubmit={handleSubmit} data-testid="login-form">
       {error && (
-        <div className="alert alert-error" data-testid="login-error">
+        <div
+          className="alert alert-error"
+          role="alert"
+          data-testid="login-error"
+        >
           {error}
         </div>
       )}

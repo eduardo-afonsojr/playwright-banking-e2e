@@ -75,15 +75,23 @@ export function TransferForm({ accounts }: { accounts: AccountDto[] }) {
       <div className="card">
         <form onSubmit={handleSubmit} data-testid="transfer-form">
       {error && (
-        <div className="alert alert-error" data-testid="transfer-error">
+        <div
+          className="alert alert-error"
+          role="alert"
+          data-testid="transfer-error"
+        >
           {error}
         </div>
       )}
-      {success && (
-        <div className="alert alert-success" data-testid="transfer-success">
-          {success}
-        </div>
-      )}
+      {/* Always rendered: screen readers only announce changes inside a
+          status region that was already on the page. */}
+      <div role="status">
+        {success && (
+          <div className="alert alert-success" data-testid="transfer-success">
+            {success}
+          </div>
+        )}
+      </div>
       <div className="transfer-row">
         <div className="form-field">
           <label htmlFor="from-account">From</label>
