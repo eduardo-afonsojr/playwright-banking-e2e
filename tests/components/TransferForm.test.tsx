@@ -1,8 +1,8 @@
 /**
  * @jest-environment jsdom
  *
- * Component test for the TransferForm quick-amount buttons: the derived
- * values must track the selected source account's balance.
+ * Component tests for TransferForm: quick amounts, the messages exposed to
+ * screen readers, and the balances card.
  */
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -44,6 +44,45 @@ describe("TransferForm quick amounts", () => {
 
     // 50% of 10000.50 is 5000.25: the rounding path with real cents.
     expect(screen.getByLabelText("Amount (USD)")).toHaveValue(5000.25);
+  });
+});
+
+describe("TransferForm messages for screen readers", () => {
+  function mockResponse(ok: boolean, body: unknown) {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok,
+      json: async () => body,
+    }) as unknown as typeof fetch;
+  }
+
+  async function submitTransfer() {
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Amount (USD)"), "100");
+    await user.click(screen.getByRole("button", { name: "Transfer" }));
+  }
+
+  it("announces success in a status region that already existed", async () => {
+    mockResponse(true, { fromAccount: ACCOUNTS[0], toAccount: ACCOUNTS[1] });
+    render(<TransferForm accounts={ACCOUNTS} />);
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+
+    await submitTransfer();
+
+    await screen.findByText("Transfer completed successfully.");
+    expect(status).toHaveTextContent("Transfer completed successfully.");
+  });
+
+  it("announces a failure as an alert", async () => {
+    mockResponse(false, { error: "Insufficient funds." });
+    render(<TransferForm accounts={ACCOUNTS} />);
+
+    await submitTransfer();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Insufficient funds.",
+    );
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 });
 

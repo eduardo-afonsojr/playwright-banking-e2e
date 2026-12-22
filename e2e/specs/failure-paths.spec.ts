@@ -1,5 +1,5 @@
 import { test, expect } from "../fixtures/test";
-import { SEED_USER, SEED_ACCOUNTS } from "../fixtures/test-data";
+import { ANONYMOUS, SEED_USER, SEED_ACCOUNTS } from "../fixtures/test-data";
 
 const CHECKING = SEED_ACCOUNTS.checking.name;
 const SAVINGS = SEED_ACCOUNTS.savings.name;
@@ -13,15 +13,14 @@ const SAVINGS = SEED_ACCOUNTS.savings.name;
  * UI degrade gracefully when it does?": a readable error, no fake success,
  * and a form the user can retry.
  *
- * None of these specs reach the real API or touch the database, so they
- * are read-only and fully parallel-safe. (Server-rendered pages fetch data
- * on the server, out of reach of client-side interception, which is why
- * these specs target the two client-side forms.)
+ * Server-rendered pages fetch data on the server, out of reach of
+ * client-side interception, which is why these specs target the two
+ * client-side forms.
  */
 
 test.describe("Login failure paths", () => {
   // Anonymous browser: these specs exercise the login form itself.
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ storageState: ANONYMOUS });
 
   test("shows a friendly error when the login API returns 500", async ({
     loginPage,

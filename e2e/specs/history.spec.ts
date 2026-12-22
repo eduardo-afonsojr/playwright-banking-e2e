@@ -4,6 +4,8 @@ import { TRANSACTIONS_PAGE_SIZE } from "../../src/lib/pagination";
 
 const CHECKING = SEED_ACCOUNTS.checking.name;
 const SAVINGS = SEED_ACCOUNTS.savings.name;
+/** Every transfer is recorded twice: a debit and a credit. */
+const SEEDED_ENTRIES = SEED_TRANSFERS.length * 2;
 
 /** YYYY-MM-DD for `days` days ago, in UTC (matches how dates render). */
 function isoDaysAgo(days: number): string {
@@ -18,14 +20,11 @@ test.describe("Transaction history", () => {
   }) => {
     await historyPage.goto();
 
-    // The seed alone (12 entries) overflows one page, so page 1 always
-    // holds exactly one page worth of rows, no matter how many extra
-    // transactions concurrent specs have created.
     await expect(historyPage.rows).toHaveCount(TRANSACTIONS_PAGE_SIZE);
     await expect(historyPage.pageInfo).toHaveText(
-      new RegExp(`Showing 1-${TRANSACTIONS_PAGE_SIZE} of \\d+`),
+      `Showing 1-${TRANSACTIONS_PAGE_SIZE} of ${SEEDED_ENTRIES}`,
     );
-    await expect(historyPage.pageNumber).toContainText("Page 1");
+    await expect(historyPage.pageNumber).toHaveText("Page 1 of 2");
     await expect(historyPage.prevPage).toHaveAttribute("aria-disabled", "true");
     // More than one page exists, so Next must be an actionable link.
     await expect(historyPage.nextPage).not.toHaveAttribute("aria-disabled");
@@ -35,33 +34,23 @@ test.describe("Transaction history", () => {
     historyPage,
   }) => {
     await historyPage.goto();
-    const firstPageDates = await historyPage.rows.evaluateAll((rows) =>
-      rows.map((row) => (row as HTMLTableRowElement).cells[0].innerText),
-    );
+    const firstPageDates = await historyPage.rowDates();
 
     await historyPage.goToNextPage();
     await expect(historyPage.page).toHaveURL(/[?&]page=2/);
-    await expect(historyPage.pageNumber).toContainText("Page 2");
+    await expect(historyPage.pageNumber).toHaveText("Page 2 of 2");
     await expect(historyPage.nextPage).toHaveAttribute("aria-disabled", "true");
 
-    // Page 2 holds the seeded overflow (2 rows) plus anything concurrent
-    // specs added, but never more than a full page.
-    const secondPageCount = await historyPage.rows.count();
-    expect(secondPageCount).toBeGreaterThanOrEqual(2);
-    expect(secondPageCount).toBeLessThanOrEqual(TRANSACTIONS_PAGE_SIZE);
-
-    // Newest-first order continues across the boundary: everything on
-    // page 2 is at most as recent as the last row of page 1.
-    const secondPageDates = await historyPage.rows.evaluateAll((rows) =>
-      rows.map((row) => (row as HTMLTableRowElement).cells[0].innerText),
+    await expect(historyPage.rows).toHaveCount(
+      SEEDED_ENTRIES - TRANSACTIONS_PAGE_SIZE,
     );
-    const lastOfFirstPage = firstPageDates[firstPageDates.length - 1];
-    for (const date of secondPageDates) {
-      expect(date <= lastOfFirstPage).toBe(true);
-    }
+
+    // Newest-first order continues across the page boundary.
+    const dates = [...firstPageDates, ...(await historyPage.rowDates())];
+    expect(dates).toEqual([...dates].sort().reverse());
 
     await historyPage.goToPreviousPage();
-    await expect(historyPage.pageNumber).toContainText("Page 1");
+    await expect(historyPage.pageNumber).toHaveText("Page 1 of 2");
     await expect(historyPage.rows).toHaveCount(TRANSACTIONS_PAGE_SIZE);
   });
 
@@ -69,20 +58,19 @@ test.describe("Transaction history", () => {
     historyPage,
   }) => {
     await historyPage.goto();
-    const clearFilters = historyPage.page.getByTestId("history-clear-filters");
 
     // No filters yet: nothing to clear.
-    await expect(clearFilters).not.toBeVisible();
+    await expect(historyPage.clearFilters).not.toBeVisible();
 
     // With an active filter (and results on screen), the escape hatch shows.
     await historyPage.applyFilters({ account: CHECKING });
     await expect(historyPage.rows).not.toHaveCount(0);
-    await expect(clearFilters).toBeVisible();
+    await expect(historyPage.clearFilters).toBeVisible();
 
-    await clearFilters.click();
+    await historyPage.clearFilters.click();
     await expect(historyPage.page).toHaveURL(/\/history$/);
     await expect(historyPage.rows).toHaveCount(TRANSACTIONS_PAGE_SIZE);
-    await expect(clearFilters).not.toBeVisible();
+    await expect(historyPage.clearFilters).not.toBeVisible();
   });
 
   test("disables pagination when everything fits one page", async ({
@@ -103,17 +91,14 @@ test.describe("Transaction history", () => {
     // Filter state survives the reload and lands in the URL (linkable).
     await expect(historyPage.page).toHaveURL(/accountId=/);
 
-    const rows = await historyPage.rows.all();
-    expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) {
+    await expect(historyPage.rows).toHaveCount(SEED_TRANSFERS.length);
+    for (const row of await historyPage.rows.all()) {
       await expect(historyPage.rowAccountName(row)).toHaveText(SAVINGS);
     }
   });
 
   test("filters by date range", async ({ historyPage }) => {
-    // The range [30 days ago, yesterday] deliberately excludes "today":
-    // concurrent transfer specs create transactions dated now, so this
-    // window is stable while still spanning several seeded transfers.
+    // Leaves the oldest seeded transfer (35 days ago) out of the range.
     const from = isoDaysAgo(30);
     const to = isoDaysAgo(1);
 
@@ -125,8 +110,7 @@ test.describe("Transaction history", () => {
     ).length;
     await expect(historyPage.rows).toHaveCount(expected * 2);
 
-    for (const row of await historyPage.rows.all()) {
-      const date = await historyPage.rowDate(row).innerText();
+    for (const date of await historyPage.rowDates()) {
       expect(date >= from && date <= to).toBe(true);
     }
   });
@@ -162,7 +146,7 @@ test.describe("Transaction history", () => {
     await expect(historyPage.rows).toHaveCount(0);
 
     // The empty state offers a way back to the unfiltered view.
-    await historyPage.page.getByTestId("history-clear-filters").click();
+    await historyPage.clearFilters.click();
     await expect(historyPage.rows).not.toHaveCount(0);
   });
 });

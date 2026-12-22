@@ -8,26 +8,34 @@ import type { Locator, Page } from "@playwright/test";
 export class NavBar {
   readonly root: Locator;
   readonly userName: Locator;
+  readonly dashboardLink: Locator;
+  readonly transferLink: Locator;
+  readonly historyLink: Locator;
+  readonly logoutButton: Locator;
 
   constructor(private readonly page: Page) {
     this.root = page.getByTestId("app-nav");
     this.userName = page.getByTestId("nav-user");
+    this.dashboardLink = page.getByTestId("nav-dashboard");
+    this.transferLink = page.getByTestId("nav-transfer");
+    this.historyLink = page.getByTestId("nav-history");
+    this.logoutButton = page.getByTestId("nav-logout");
   }
 
   async goToDashboard(): Promise<void> {
-    await this.page.getByTestId("nav-dashboard").click();
+    await this.dashboardLink.click();
   }
 
   async goToTransfer(): Promise<void> {
-    await this.page.getByTestId("nav-transfer").click();
+    await this.transferLink.click();
   }
 
   async goToHistory(): Promise<void> {
-    await this.page.getByTestId("nav-history").click();
+    await this.historyLink.click();
   }
 
   async logout(): Promise<void> {
-    await this.page.getByTestId("nav-logout").click();
+    await this.logoutButton.click();
     await this.page.waitForURL("**/login");
   }
 }

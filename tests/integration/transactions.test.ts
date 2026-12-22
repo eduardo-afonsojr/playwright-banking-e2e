@@ -11,7 +11,12 @@ import { setSessionToken } from "../helpers/mock-cookies";
 import { closeDbClient } from "../helpers/db";
 
 jest.mock("next/headers", () => ({
-  cookies: () => require("../helpers/mock-cookies").mockCookieStore(),
+  cookies: () =>
+    jest
+      .requireActual<typeof import("../helpers/mock-cookies")>(
+        "../helpers/mock-cookies",
+      )
+      .mockCookieStore(),
 }));
 
 function getRequest(query = ""): Request {

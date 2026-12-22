@@ -6,11 +6,19 @@ export class DashboardPage {
   readonly nav: NavBar;
   readonly heading: Locator;
   readonly accountCards: Locator;
+  readonly totalBalance: Locator;
+  readonly recentActivity: Locator;
+  readonly recentActivityDates: Locator;
+  readonly viewAllActivity: Locator;
 
   constructor(readonly page: Page) {
     this.nav = new NavBar(page);
     this.heading = page.getByRole("heading", { name: "Your accounts" });
     this.accountCards = page.getByTestId("account-card");
+    this.totalBalance = page.getByTestId("total-balance");
+    this.recentActivity = page.getByTestId("recent-activity-row");
+    this.recentActivityDates = page.getByTestId("recent-activity-date");
+    this.viewAllActivity = page.getByTestId("recent-activity-view-all");
   }
 
   async goto(): Promise<void> {

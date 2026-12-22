@@ -1,9 +1,9 @@
 import { test, expect } from "../fixtures/test";
-import { SEED_USER } from "../fixtures/test-data";
+import { ANONYMOUS, SEED_USER } from "../fixtures/test-data";
 
-// Login specs must start anonymous, so they opt out of the authenticated
-// storage state that the rest of the suite inherits from the setup project.
-test.use({ storageState: { cookies: [], origins: [] } });
+// Login specs must start anonymous, so they opt out of the signed-in user
+// that the rest of the suite gets from the fixtures.
+test.use({ storageState: ANONYMOUS });
 
 test.describe("Login", () => {
   test("signs in with valid credentials and lands on the dashboard", async ({

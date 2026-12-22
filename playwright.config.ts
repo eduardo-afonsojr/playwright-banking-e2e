@@ -28,12 +28,15 @@ export default defineConfig({
     {
       name: "chromium",
       testMatch: /.*\.spec\.ts/,
-      use: {
-        ...devices["Desktop Chrome"],
-        // Session cookie captured by the auth setup project. Specs that need
-        // an anonymous browser (e.g. login) override this locally.
-        storageState: "e2e/.auth/user.json",
-      },
+      use: { ...devices["Desktop Chrome"] },
+      dependencies: ["setup"],
+    },
+    {
+      // The whole suite again on a phone (360px wide, touch), so a layout
+      // that hides a control breaks the journey that needs it.
+      name: "mobile",
+      testMatch: /.*\.spec\.ts/,
+      use: { ...devices["Galaxy S24"] },
       dependencies: ["setup"],
     },
   ],

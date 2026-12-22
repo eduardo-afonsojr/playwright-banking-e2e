@@ -7,7 +7,8 @@
  * Used together with (in the test file):
  *
  *   jest.mock("next/headers", () => ({
- *     cookies: () => require("../helpers/mock-cookies").mockCookieStore(),
+ *     cookies: () =>
+ *       jest.requireActual("../helpers/mock-cookies").mockCookieStore(),
  *   }));
  */
 import { SESSION_COOKIE } from "@/lib/auth/session";

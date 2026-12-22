@@ -6,7 +6,6 @@
   --border: #e4e7ec;
   --text: #101828;
   --text-muted: #667085;
-  --text-soft: #98a2b3;
   --primary: #4f46e5;
   --primary-hover: #4338ca;
   --primary-soft: #eef2ff;
@@ -34,7 +33,6 @@
     --border: #262b36;
     --text: #e6e8ee;
     --text-muted: #9aa3b2;
-    --text-soft: #6b7484;
     --primary: #818cf8;
     --primary-hover: #93a0ff;
     --primary-soft: rgba(99, 102, 241, 0.16);
@@ -122,6 +120,12 @@ a {
   gap: 1.5rem;
 }
 
+.nav-brand,
+.nav-user-name,
+.nav button {
+  white-space: nowrap;
+}
+
 .nav-brand {
   display: flex;
   align-items: center;
@@ -194,6 +198,39 @@ a {
 .nav-user-name {
   font-weight: 600;
   font-size: 0.9rem;
+}
+
+/* Phones: the links get their own row, and a long name is cut short. */
+@media (max-width: 700px) {
+  .nav-inner {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 0.7rem 1rem;
+  }
+
+  .nav-brand {
+    flex: 1 0 auto;
+  }
+
+  .nav-user {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .nav-user-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-links {
+    order: 1;
+    flex: 1 0 100%;
+  }
+
+  .nav-links a {
+    flex: 1;
+    text-align: center;
+  }
 }
 
 /* ---------- Cards ---------- */
@@ -305,7 +342,7 @@ a {
 }
 
 .account-balance-label {
-  color: var(--text-soft);
+  color: var(--text-muted);
   font-size: 0.78rem;
   margin-bottom: 0.1rem;
 }
@@ -513,7 +550,7 @@ button.block {
 }
 
 .transfer-arrow {
-  color: var(--text-soft);
+  color: var(--text-muted);
   padding-bottom: 0.75rem;
 }
 
@@ -562,7 +599,7 @@ button.block {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 table {
@@ -591,7 +628,7 @@ tbody tr:hover {
 }
 
 th {
-  color: var(--text-soft);
+  color: var(--text-muted);
   font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -618,6 +655,71 @@ td:first-child {
 
 .amount-out {
   color: var(--danger);
+}
+
+/* Phones: each table row becomes a two-line entry with the amount always on
+   screen. The header is hidden visually but kept for screen readers. */
+@media (max-width: 700px) {
+  .table-card thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table-card tbody tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "account account amount"
+      "description counterparty date";
+    gap: 0.15rem 0.35rem;
+    padding: 0.75rem 1.1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-card tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .table-card td {
+    padding: 0;
+    border: none;
+  }
+
+  .cell-account {
+    grid-area: account;
+    font-weight: 600;
+  }
+
+  .cell-amount {
+    grid-area: amount;
+    text-align: right;
+  }
+
+  .cell-date {
+    grid-area: date;
+  }
+
+  .cell-description {
+    grid-area: description;
+  }
+
+  .cell-counterparty {
+    grid-area: counterparty;
+  }
+
+  .table-card .cell-date,
+  .table-card .cell-description,
+  .table-card .cell-counterparty {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+  }
+
+  .cell-counterparty::before {
+    content: "· ";
+  }
 }
 
 .empty-state {
@@ -656,6 +758,7 @@ td:first-child {
 
 .pagination {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -682,7 +785,7 @@ td:first-child {
 }
 
 .page-link.disabled {
-  color: var(--text-soft);
+  color: var(--text-muted);
   cursor: default;
 }
 
@@ -761,7 +864,7 @@ td:first-child {
 }
 
 .activity-meta {
-  color: var(--text-soft);
+  color: var(--text-muted);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }

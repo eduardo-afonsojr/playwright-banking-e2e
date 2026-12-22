@@ -62,9 +62,10 @@ describe("LoginForm", () => {
 
     await fillAndSubmit("jane.doe", "wrong");
 
-    expect(
-      await screen.findByText("Invalid username or password."),
-    ).toBeInTheDocument();
+    // role="alert" is what makes a screen reader announce the message.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Invalid username or password.",
+    );
     expect(push).not.toHaveBeenCalled();
     // The form is re-enabled for another attempt.
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();

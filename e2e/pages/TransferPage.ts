@@ -27,6 +27,11 @@ export class TransferPage {
     await this.page.goto("/transfer");
   }
 
+  /** Shortcut button that fills the amount with a share of the balance. */
+  quickAmount(percent: 25 | 50 | 100): Locator {
+    return this.page.getByTestId(`transfer-quick-${percent}`);
+  }
+
   /**
    * Fills and submits the transfer form. Accounts are selected by their
    * visible name (option label), mirroring what a real user sees.

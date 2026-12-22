@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "next lint --dir src --dir e2e --dir tests --dir scripts",
     "seed": "tsx scripts/seed.ts",
     "test": "jest",
     "test:api": "npm run seed && newman run api-tests/banking-api.postman_collection.json -e api-tests/local.postman_environment.json",
@@ -24,6 +24,7 @@
     "react-dom": "^18"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.61.1",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
