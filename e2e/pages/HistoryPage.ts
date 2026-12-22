@@ -4,6 +4,7 @@ import { NavBar } from "./components/NavBar";
 /** Page object for /history. */
 export class HistoryPage {
   readonly nav: NavBar;
+  readonly heading: Locator;
   readonly accountFilter: Locator;
   readonly fromFilter: Locator;
   readonly toFilter: Locator;
@@ -20,6 +21,7 @@ export class HistoryPage {
 
   constructor(readonly page: Page) {
     this.nav = new NavBar(page);
+    this.heading = page.getByRole("heading", { name: "Transaction history" });
     this.accountFilter = page.getByTestId("history-filter-account");
     this.fromFilter = page.getByTestId("history-filter-from");
     this.toFilter = page.getByTestId("history-filter-to");
@@ -39,6 +41,7 @@ export class HistoryPage {
 
   async goto(): Promise<void> {
     await this.page.goto("/history");
+    await this.heading.waitFor();
   }
 
   /**
@@ -62,6 +65,7 @@ export class HistoryPage {
     }
     await this.applyButton.click();
     await this.page.waitForURL("**/history?*");
+    await this.heading.waitFor();
   }
 
   /** Navigates to the next page and waits for the URL to reflect it. */

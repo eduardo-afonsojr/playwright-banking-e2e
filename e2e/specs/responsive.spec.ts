@@ -28,12 +28,26 @@ async function expectInsideScreenWidth(locator: Locator): Promise<void> {
 }
 
 test.describe("Responsive layout", () => {
-  for (const path of ["/", "/transfer", "/history"]) {
-    test(`${path} fits the screen width`, async ({ page }) => {
-      await page.goto(path);
-      expect(await sidewaysOverflow(page)).toBe(0);
-    });
-  }
+  test("the dashboard fits the screen width", async ({
+    dashboardPage,
+    page,
+  }) => {
+    await dashboardPage.goto();
+    expect(await sidewaysOverflow(page)).toBe(0);
+  });
+
+  test("the transfer page fits the screen width", async ({
+    transferPage,
+    page,
+  }) => {
+    await transferPage.goto();
+    expect(await sidewaysOverflow(page)).toBe(0);
+  });
+
+  test("the history fits the screen width", async ({ historyPage, page }) => {
+    await historyPage.goto();
+    expect(await sidewaysOverflow(page)).toBe(0);
+  });
 
   test("keeps every navigation control on screen", async ({
     dashboardPage,
@@ -77,7 +91,7 @@ test.describe("Responsive layout", () => {
   test.describe("signed out", () => {
     test.use({ storageState: ANONYMOUS });
 
-    test("/login fits the screen width", async ({ loginPage, page }) => {
+    test("the login page fits the screen width", async ({ loginPage, page }) => {
       await loginPage.goto();
       expect(await sidewaysOverflow(page)).toBe(0);
     });

@@ -49,8 +49,11 @@ test.describe("Loading states", () => {
     // Delay only the React Server Component payload of the history page:
     // locally the round trip is too fast to ever observe the skeleton, so
     // the test manufactures the latency it needs to pin the state down.
+    // Prefetches go through untouched, because they are what brings the
+    // skeleton to the browser before the click.
     await page.route("**/history*", async (route) => {
-      if (route.request().headers()["rsc"]) {
+      const headers = route.request().headers();
+      if (headers["rsc"] && !headers["next-router-prefetch"]) {
         await new Promise((resolve) => setTimeout(resolve, 700));
       }
       await route.continue();

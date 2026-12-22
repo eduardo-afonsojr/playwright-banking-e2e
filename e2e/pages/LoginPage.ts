@@ -10,12 +10,14 @@ import type { Locator, Page } from "@playwright/test";
  * - Assertions live in the specs; page objects only expose state.
  */
 export class LoginPage {
+  readonly heading: Locator;
   readonly usernameInput: Locator;
   readonly passwordInput: Locator;
   readonly submitButton: Locator;
   readonly errorMessage: Locator;
 
   constructor(readonly page: Page) {
+    this.heading = page.getByRole("heading", { name: "Welcome back" });
     this.usernameInput = page.getByTestId("login-username");
     this.passwordInput = page.getByTestId("login-password");
     this.submitButton = page.getByTestId("login-submit");
@@ -24,6 +26,7 @@ export class LoginPage {
 
   async goto(): Promise<void> {
     await this.page.goto("/login");
+    await this.heading.waitFor();
   }
 
   /** Fills the credentials and submits the form. Does not wait for a

@@ -21,8 +21,14 @@ export class DashboardPage {
     this.viewAllActivity = page.getByTestId("recent-activity-view-all");
   }
 
+  /**
+   * Opens the page and waits for its real content. Pages stream a loading
+   * skeleton first, so a check that runs right after the navigation could
+   * end up looking at the skeleton. Every page object does the same.
+   */
   async goto(): Promise<void> {
     await this.page.goto("/");
+    await this.heading.waitFor();
   }
 
   /** The card for a single account, addressed by its display name. */
