@@ -11,7 +11,7 @@ import { setSessionToken } from "../helpers/mock-cookies";
 import { closeDbClient } from "../helpers/db";
 
 jest.mock("next/headers", () => ({
-  cookies: () =>
+  cookies: async () =>
     jest
       .requireActual<typeof import("../helpers/mock-cookies")>(
         "../helpers/mock-cookies",

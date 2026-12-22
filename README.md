@@ -5,7 +5,7 @@
 **Live demo:** [playwright-banking-e2e.vercel.app](https://playwright-banking-e2e.vercel.app). Sign in with `jane.doe` / `Password123!` (fictional seed data, hosted on Vercel and MongoDB Atlas free tiers).
 
 A test-architecture showcase. The application is a small banking app (login,
-accounts dashboard, transfers, transaction history) built with Next.js 14,
+accounts dashboard, transfers, transaction history) built with Next.js 16,
 TypeScript and MongoDB. It is deliberately simple: it exists to be tested.
 The point of this repository is the quality layer wrapped around it:
 

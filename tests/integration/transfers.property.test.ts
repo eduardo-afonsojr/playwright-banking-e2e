@@ -13,7 +13,7 @@ import { closeDbClient } from "../helpers/db";
 import { createRandom, PROPERTY_SEED, randomInt } from "../helpers/random";
 
 jest.mock("next/headers", () => ({
-  cookies: () =>
+  cookies: async () =>
     jest
       .requireActual<typeof import("../helpers/mock-cookies")>(
         "../helpers/mock-cookies",

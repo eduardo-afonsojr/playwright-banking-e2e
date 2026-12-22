@@ -34,7 +34,7 @@ export async function destroySession(token: string): Promise<void> {
  * Returns null when there is no cookie, the token is unknown, or expired.
  */
 export async function getAuthenticatedUser(): Promise<UserDocument | null> {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) {
     return null;
   }

@@ -4,7 +4,7 @@ import { routeHandler } from "@/lib/api/route-handler";
 import { destroySession, SESSION_COOKIE } from "@/lib/auth/session";
 
 export const POST = routeHandler(async () => {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (token) {
     await destroySession(token);
   }
