@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
 import { usersCollection } from "@/lib/db/collections";
+import { verifyPassword } from "@/lib/auth/password";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 
 export async function POST(request: Request) {
@@ -24,9 +24,7 @@ export async function POST(request: Request) {
 
   const users = await usersCollection();
   const user = await users.findOne({ username });
-  const passwordMatches = user
-    ? await bcrypt.compare(password, user.passwordHash)
-    : false;
+  const passwordMatches = await verifyPassword(password, user?.passwordHash);
 
   if (!user || !passwordMatches) {
     return NextResponse.json(

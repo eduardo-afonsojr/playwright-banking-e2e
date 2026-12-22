@@ -29,7 +29,9 @@ the source account's balance, and the whole UI follows the OS light/dark
 preference. Four API routes back the UI, all MongoDB-backed:
 
 - `POST /api/auth/login`: credentials auth; opaque session token stored in
-  MongoDB (TTL-indexed) and delivered as an httpOnly cookie
+  MongoDB (TTL-indexed) and delivered as an httpOnly cookie. A wrong password
+  and an unknown username get the same message after the same hashing work,
+  so neither the text nor the timing reveals who has an account
 - `GET /api/accounts`: the user's accounts and balances
 - `POST /api/transfers`: validates and executes transfers (insufficient
   funds, negative/zero/sub-cent amounts, same-account, unknown account)
