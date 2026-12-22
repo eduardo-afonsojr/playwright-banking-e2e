@@ -11,7 +11,7 @@ The point of this repository is the quality layer wrapped around it:
 
 | Layer | Tooling | What it covers |
 |---|---|---|
-| E2E | Playwright + TypeScript, Page Object Model | User journeys (login, accounts, transfers, history filtering), failure paths via network interception |
+| E2E | Playwright + TypeScript, Page Object Model | User journeys (login, accounts, transfers, history filtering) on desktop and phone, failure paths via network interception |
 | Unit | Jest | Business rules (transfer validation) in isolation |
 | Integration | Jest + real MongoDB | API route handlers, persistence, auth |
 | Component | Testing Library | Form behavior with mocked boundaries |
@@ -54,7 +54,7 @@ module, so test data cannot drift from the app.
 │   ├── pages/            # page objects (+ components/NavBar)
 │   ├── fixtures/         # custom test fixture, per-worker users, test data
 │   ├── setup/            # database reset
-│   └── specs/            # journeys, failure paths
+│   └── specs/            # journeys, failure paths, layout
 ├── tests/                # Jest
 │   ├── unit/             # transfer validation rules
 │   ├── integration/      # API routes against real MongoDB
@@ -143,6 +143,11 @@ because otherwise Postman silently attaches the logged-in cookie to the
   (readable error, no fake success, form recovers). These specs exposed a
   real bug on their first run: neither form handled network-level failures,
   leaving the user with no feedback at all.
+- **Phone layout** is not a separate suite: the same specs run again on a
+  360px touch device, and `responsive.spec.ts` checks that nothing falls
+  outside the screen. The first run showed that phone users could not see
+  transaction amounts, and that the broken layout blocked taps on some
+  buttons.
 
 ## CI pipeline
 

@@ -196,19 +196,25 @@ export default async function HistoryPage({
                     data-testid="transaction-row"
                     data-transaction-type={transaction.type}
                   >
-                    <td>{formatDate(transaction.createdAt)}</td>
-                    <td>
+                    <td className="cell-date">
+                      {formatDate(transaction.createdAt)}
+                    </td>
+                    <td className="cell-account">
                       {accountNameById.get(
                         transaction.accountId.toHexString(),
                       )}
                     </td>
-                    <td>{transaction.description}</td>
-                    <td>
+                    <td className="cell-description">
+                      {transaction.description}
+                    </td>
+                    <td className="cell-counterparty">
                       {accountNameById.get(
                         transaction.counterpartyAccountId.toHexString(),
                       )}
                     </td>
-                    <td className={isIncoming ? "amount-in" : "amount-out"}>
+                    <td
+                      className={`cell-amount ${isIncoming ? "amount-in" : "amount-out"}`}
+                    >
                       {isIncoming ? "+" : "−"}
                       {formatCurrency(transaction.amount)}
                     </td>

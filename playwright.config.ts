@@ -31,6 +31,14 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
       dependencies: ["setup"],
     },
+    {
+      // The whole suite again on a phone (360px wide, touch), so a layout
+      // that hides a control breaks the journey that needs it.
+      name: "mobile",
+      testMatch: /.*\.spec\.ts/,
+      use: { ...devices["Galaxy S24"] },
+      dependencies: ["setup"],
+    },
   ],
   webServer: {
     // CI builds the app first and runs the production server; locally the
