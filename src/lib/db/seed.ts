@@ -8,7 +8,7 @@
  * share the exact same data.
  */
 import { MongoClient, ObjectId, type Db } from "mongodb";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "../auth/password";
 
 export interface SeedUser {
   username: string;
@@ -49,7 +49,7 @@ export async function createUser(db: Db, user: SeedUser): Promise<ObjectId> {
   await db.collection("users").insertOne({
     _id: userId,
     username: user.username,
-    passwordHash: await bcrypt.hash(user.password, 10),
+    passwordHash: await hashPassword(user.password),
     fullName: user.fullName,
     createdAt: daysAgo(90),
   });
