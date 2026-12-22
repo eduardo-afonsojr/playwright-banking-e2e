@@ -203,18 +203,15 @@ a {
 /* Phones: the links get their own row, and a long name is cut short. */
 @media (max-width: 700px) {
   .nav-inner {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0.6rem;
     padding: 0.7rem 1rem;
   }
 
-  .nav-brand {
-    flex: 1 0 auto;
-  }
-
   .nav-user {
     min-width: 0;
-    flex-shrink: 1;
+    justify-self: end;
   }
 
   .nav-user-name {
@@ -224,7 +221,7 @@ a {
 
   .nav-links {
     order: 1;
-    flex: 1 0 100%;
+    grid-column: 1 / -1;
   }
 
   .nav-links a {
