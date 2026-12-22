@@ -212,7 +212,7 @@ Every run (including pull requests) also uploads it as the
 
 ## Running locally
 
-Prerequisites: Node 20+, Docker (for MongoDB).
+Prerequisites: Node 24 (see `.nvmrc`), Docker (for MongoDB).
 
 ```bash
 docker compose up -d      # MongoDB 7 on localhost:27017
