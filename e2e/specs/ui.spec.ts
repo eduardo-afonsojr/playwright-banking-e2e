@@ -1,8 +1,9 @@
 import { test, expect } from "../fixtures/test";
+import { ANONYMOUS } from "../fixtures/test-data";
 
 /**
- * Cross-cutting UI concerns: theming, navigation state and page titles.
- * All read-only, fully parallel-safe.
+ * Cross-cutting UI concerns: theming, navigation state, loading states and
+ * page titles.
  */
 
 test.describe("Theming", () => {
@@ -25,25 +26,15 @@ test.describe("Theming", () => {
 });
 
 test.describe("Navigation", () => {
-  test("highlights the section the user is on", async ({
-    page,
-    historyPage,
-  }) => {
-    await historyPage.goto();
-    await expect(page.getByTestId("nav-history")).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    await expect(page.getByTestId("nav-dashboard")).not.toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+  test("highlights the section the user is on", async ({ historyPage }) => {
+    const { nav } = historyPage;
 
-    await historyPage.nav.goToDashboard();
-    await expect(page.getByTestId("nav-dashboard")).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await historyPage.goto();
+    await expect(nav.historyLink).toHaveAttribute("aria-current", "page");
+    await expect(nav.dashboardLink).not.toHaveAttribute("aria-current");
+
+    await nav.goToDashboard();
+    await expect(nav.dashboardLink).toHaveAttribute("aria-current", "page");
   });
 });
 
@@ -51,6 +42,7 @@ test.describe("Loading states", () => {
   test("streams a skeleton while a slow navigation loads", async ({
     page,
     dashboardPage,
+    historyPage,
   }) => {
     await dashboardPage.goto();
 
@@ -65,11 +57,11 @@ test.describe("Loading states", () => {
     });
 
     await dashboardPage.nav.goToHistory();
-    await expect(page.getByTestId("page-loading")).toBeVisible();
+    await expect(historyPage.loadingSkeleton).toBeVisible();
 
     // The real content replaces the skeleton once the payload arrives.
-    await expect(page.getByTestId("history-table")).toBeVisible();
-    await expect(page.getByTestId("page-loading")).not.toBeVisible();
+    await expect(historyPage.table).toBeVisible();
+    await expect(historyPage.loadingSkeleton).not.toBeVisible();
   });
 });
 
@@ -89,15 +81,12 @@ test.describe("Page titles", () => {
     await expect(page).toHaveTitle("History · Mini Bank");
   });
 
-  test("the login page sets its title for anonymous visitors", async ({
-    browser,
-  }) => {
-    const context = await browser.newContext({
-      storageState: { cookies: [], origins: [] },
+  test.describe("signed out", () => {
+    test.use({ storageState: ANONYMOUS });
+
+    test("the login page sets its title", async ({ loginPage, page }) => {
+      await loginPage.goto();
+      await expect(page).toHaveTitle("Sign in · Mini Bank");
     });
-    const page = await context.newPage();
-    await page.goto("/login");
-    await expect(page).toHaveTitle("Sign in · Mini Bank");
-    await context.close();
   });
 });

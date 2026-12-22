@@ -6,11 +6,7 @@ import type { APIRequestContext } from "@playwright/test";
 const CHECKING = SEED_ACCOUNTS.checking.name;
 const SAVINGS = SEED_ACCOUNTS.savings.name;
 
-// This is the only file whose tests mutate account balances. Running them
-// sequentially (other files still run in parallel) keeps the before/after
-// balance assertions free of interference without giving up determinism.
-test.describe.configure({ mode: "default" });
-
+/** What the API reports, to check persistence and not just the screen. */
 async function getBalances(
   request: APIRequestContext,
 ): Promise<Record<string, number>> {
@@ -27,11 +23,11 @@ test.describe("Transfers", () => {
     transferPage,
     request,
   }) => {
-    // Balances are read at runtime instead of hardcoding seed values: this
-    // is the one spec that mutates data, and relative assertions keep it
-    // deterministic no matter how often the suite has already run.
-    const before = await getBalances(request);
     const amount = 100;
+    const expected = {
+      [CHECKING]: SEED_ACCOUNTS.checking.balance - amount,
+      [SAVINGS]: SEED_ACCOUNTS.savings.balance + amount,
+    };
 
     await transferPage.goto();
     await transferPage.submitTransfer({
@@ -45,19 +41,18 @@ test.describe("Transfers", () => {
     );
     // The balances card re-renders in place after the transfer.
     await expect(transferPage.balances).toContainText(
-      `${CHECKING}: ${formatCurrency(before[CHECKING] - amount)}`,
+      `${CHECKING}: ${formatCurrency(expected[CHECKING])}`,
     );
     await expect(transferPage.balances).toContainText(
-      `${SAVINGS}: ${formatCurrency(before[SAVINGS] + amount)}`,
+      `${SAVINGS}: ${formatCurrency(expected[SAVINGS])}`,
     );
+    expect(await getBalances(request)).toEqual(expected);
   });
 
   test("rejects a transfer with insufficient funds and keeps balances intact", async ({
     transferPage,
     request,
   }) => {
-    const before = await getBalances(request);
-
     await transferPage.goto();
     await transferPage.submitTransfer({
       from: CHECKING,
@@ -69,9 +64,10 @@ test.describe("Transfers", () => {
       "Insufficient funds in the source account.",
     );
 
-    const after = await getBalances(request);
-    expect(after[CHECKING]).toBe(before[CHECKING]);
-    expect(after[SAVINGS]).toBe(before[SAVINGS]);
+    expect(await getBalances(request)).toEqual({
+      [CHECKING]: SEED_ACCOUNTS.checking.balance,
+      [SAVINGS]: SEED_ACCOUNTS.savings.balance,
+    });
   });
 
   test("rejects a transfer to the same account", async ({ transferPage }) => {
@@ -90,12 +86,10 @@ test.describe("Transfers", () => {
   test("dashboard shows fresh balances right after a transfer", async ({
     transferPage,
     dashboardPage,
-    request,
   }) => {
     // Regression test for a user-reported bug: visiting the dashboard primes
     // the client-side router cache, and navigating back to it right after a
     // transfer served the stale cached balances for up to 30 seconds.
-    const before = await getBalances(request);
     const amount = 50;
 
     // Prime the cache exactly like a real session: dashboard first.
@@ -112,32 +106,24 @@ test.describe("Transfers", () => {
     // Client-side navigation back to the dashboard must show live data.
     await transferPage.nav.goToDashboard();
     await expect(dashboardPage.balanceOf(CHECKING)).toHaveText(
-      formatCurrency(before[CHECKING] + amount),
+      formatCurrency(SEED_ACCOUNTS.checking.balance + amount),
     );
     await expect(dashboardPage.balanceOf(SAVINGS)).toHaveText(
-      formatCurrency(before[SAVINGS] - amount),
+      formatCurrency(SEED_ACCOUNTS.savings.balance - amount),
     );
   });
 
   test("quick-amount buttons fill the amount from the source balance", async ({
     transferPage,
-    request,
   }) => {
-    const balances = await getBalances(request);
-    const checkingBalance = balances[CHECKING];
-
     await transferPage.goto();
     await transferPage.fromSelect.selectOption({ label: CHECKING });
 
-    await transferPage.page.getByTestId("transfer-quick-100").click();
-    await expect(transferPage.amountInput).toHaveValue(
-      checkingBalance.toFixed(2),
-    );
+    await transferPage.quickAmount(100).click();
+    await expect(transferPage.amountInput).toHaveValue("2500.00");
 
-    await transferPage.page.getByTestId("transfer-quick-25").click();
-    await expect(transferPage.amountInput).toHaveValue(
-      (Math.round(checkingBalance * 25) / 100).toFixed(2),
-    );
+    await transferPage.quickAmount(25).click();
+    await expect(transferPage.amountInput).toHaveValue("625.00");
     // No submit: this spec only verifies the input plumbing.
   });
 

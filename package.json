@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "next lint --dir src --dir e2e --dir tests --dir scripts",
     "seed": "tsx scripts/seed.ts",
     "test": "jest",
     "test:api": "npm run seed && newman run api-tests/banking-api.postman_collection.json -e api-tests/local.postman_environment.json",

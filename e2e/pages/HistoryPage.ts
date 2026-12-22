@@ -8,6 +8,9 @@ export class HistoryPage {
   readonly fromFilter: Locator;
   readonly toFilter: Locator;
   readonly applyButton: Locator;
+  readonly clearFilters: Locator;
+  readonly table: Locator;
+  readonly loadingSkeleton: Locator;
   readonly rows: Locator;
   readonly emptyState: Locator;
   readonly pageInfo: Locator;
@@ -21,6 +24,9 @@ export class HistoryPage {
     this.fromFilter = page.getByTestId("history-filter-from");
     this.toFilter = page.getByTestId("history-filter-to");
     this.applyButton = page.getByTestId("history-filter-apply");
+    this.clearFilters = page.getByTestId("history-clear-filters");
+    this.table = page.getByTestId("history-table");
+    this.loadingSkeleton = page.getByTestId("page-loading");
     this.rows = page.getByTestId("transaction-row");
     this.emptyState = page.getByTestId("history-empty");
     // Prev/Next render as links when actionable and as disabled spans
@@ -75,8 +81,13 @@ export class HistoryPage {
     return row.locator("td").nth(1);
   }
 
-  /** The transaction date shown in a given row (column 1). */
-  rowDate(row: Locator): Locator {
-    return row.locator("td").nth(0);
+  /** The signed amount shown in a given row (column 5). */
+  rowAmount(row: Locator): Locator {
+    return row.locator("td").nth(4);
+  }
+
+  /** The dates of all visible rows, top to bottom. */
+  async rowDates(): Promise<string[]> {
+    return this.rows.locator("td:first-child").allInnerTexts();
   }
 }

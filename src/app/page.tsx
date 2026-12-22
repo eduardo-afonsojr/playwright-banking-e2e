@@ -169,7 +169,10 @@ export default async function DashboardPage() {
                       : `${accountName}: sent to ${counterparty}`}
                   </span>
                   <br />
-                  <span className="activity-meta">
+                  <span
+                    className="activity-meta"
+                    data-testid="recent-activity-date"
+                  >
                     {formatDate(transaction.createdAt)}
                   </span>
                 </span>

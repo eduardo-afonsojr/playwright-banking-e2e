@@ -9,5 +9,5 @@ export {
   seedDatabase,
 } from "../../src/lib/db/seed";
 
-/** Storage state file written by the auth setup project. */
-export const STORAGE_STATE_PATH = "e2e/.auth/user.json";
+/** Storage state of a visitor who is not signed in. */
+export const ANONYMOUS = { cookies: [], origins: [] };

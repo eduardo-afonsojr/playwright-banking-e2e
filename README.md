@@ -11,7 +11,7 @@ The point of this repository is the quality layer wrapped around it:
 
 | Layer | Tooling | What it covers |
 |---|---|---|
-| E2E | Playwright + TypeScript, Page Object Model | User journeys (login, accounts, transfers, history filtering) + failure paths via network interception |
+| E2E | Playwright + TypeScript, Page Object Model | User journeys (login, accounts, transfers, history filtering), failure paths via network interception |
 | Unit | Jest | Business rules (transfer validation) in isolation |
 | Integration | Jest + real MongoDB | API route handlers, persistence, auth |
 | Component | Testing Library | Form behavior with mocked boundaries |
@@ -40,8 +40,8 @@ preference. Four API routes back the UI, all MongoDB-backed:
 A single seed module (`src/lib/db/seed.ts`) resets the database to a known
 state: one user, two accounts, and 12 transactions spread over 35 days so
 date-range filtering has meaningful data. The CLI (`npm run seed`), the
-Playwright setup project, and the Jest integration tests all import the same
-function, so test data cannot drift from the app.
+Playwright fixtures, and the Jest integration tests all import the same
+module, so test data cannot drift from the app.
 
 ## Repository layout
 
@@ -52,9 +52,9 @@ function, so test data cannot drift from the app.
 │   └── lib/              # business logic, auth, db, seed
 ├── e2e/                  # Playwright
 │   ├── pages/            # page objects (+ components/NavBar)
-│   ├── fixtures/         # custom test fixture, test data
-│   ├── setup/            # seed + authenticate (storage state)
-│   └── specs/            # login, accounts, transfer, history
+│   ├── fixtures/         # custom test fixture, per-worker users, test data
+│   ├── setup/            # database reset
+│   └── specs/            # journeys, failure paths
 ├── tests/                # Jest
 │   ├── unit/             # transfer validation rules
 │   ├── integration/      # API routes against real MongoDB
@@ -79,38 +79,36 @@ specs and pages. Two conventions keep the POM honest:
   authenticated page, so it is modeled once (`e2e/pages/components/NavBar.ts`)
   and composed into each page object instead of duplicated.
 
+ESLint enforces the split: a selector written in a spec (`getByTestId`,
+`locator` and the like) fails the lint stage of the pipeline.
+
 A custom fixture (`e2e/fixtures/test.ts`) injects ready-made page objects
 into every spec, so specs never instantiate pages by hand.
 
-### Authentication: storage state via API, not the UI
+### Test data: one user per worker
 
-A Playwright *setup project* runs once before the browser projects: it
-reseeds the database and signs in through the real `POST /api/auth/login`,
-saving the session cookie as storage state. Authenticated specs start
-already logged in; only the login specs exercise the form, opting out with
-an empty `storageState`. Logging in through the UI in every test would be
-slower and would make every spec transitively depend on the login form.
+Each Playwright worker creates its own user and signs in once through the
+real `POST /api/auth/login`, reusing the session as storage state. Before
+every test, a fixture puts that user's accounts and history back to the
+seeded state. Only the login specs exercise the form, opting out with an
+empty `storageState`. Logging in through the UI in every test would be slower
+and would make every spec transitively depend on the login form.
 
 ### Flaky-test strategy
 
-Parallel suites fail in ways sequential suites never reveal. The rules used
-here, each of which earned its place:
-
-- **Only one spec file mutates data** (`transfer.spec.ts`), and it runs its
-  tests sequentially while every other file stays fully parallel. The first
-  CI-style run of this suite caught a real race: the mutating transfer ran
-  concurrently with another spec's before/after balance comparison.
-- **Relative assertions for mutable state.** The transfer spec reads
-  balances via the API and asserts deltas; the dashboard spec asserts
-  UI-vs-API consistency instead of hardcoded amounts. Both stay correct no
-  matter how many times the suite has already run.
-- **Date windows exclude "today".** History-filter specs use
-  `[30 days ago, yesterday]`, so transactions created by concurrently
-  running specs (always dated *now*) can never leak into the expected set.
+- **No shared mutable data.** The suite used to share a single user, and a
+  transfer running in one worker could change a balance that another worker
+  was about to assert. Running the transfer specs in series only narrowed the
+  window: with transfers forced in the background, the dashboard spec still
+  failed 4 times out of 60. With a user per worker the race cannot happen,
+  and every file runs fully parallel.
+- **Exact assertions.** Every test starts from a known state, so specs assert
+  the exact balance or row count instead of "at least" or "whatever the API
+  says right now".
+- **Manufactured latency.** Pending and loading states are pinned down by
+  delaying the intercepted request, not by hoping to catch them in time.
 - **Traces on first retry, retries in CI only.** Locally a failure should
   fail loudly; in CI the retry captures a full trace for the HTML report.
-- **Deterministic seed, reset at suite start.** No test depends on leftover
-  state from a previous run.
 
 The same thinking shows up in the Postman collection: the automatic cookie
 jar is disabled on every request and the session token is sent explicitly,

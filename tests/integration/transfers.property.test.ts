@@ -13,7 +13,12 @@ import { closeDbClient } from "../helpers/db";
 import { createRandom, PROPERTY_SEED, randomInt } from "../helpers/random";
 
 jest.mock("next/headers", () => ({
-  cookies: () => require("../helpers/mock-cookies").mockCookieStore(),
+  cookies: () =>
+    jest
+      .requireActual<typeof import("../helpers/mock-cookies")>(
+        "../helpers/mock-cookies",
+      )
+      .mockCookieStore(),
 }));
 
 type AccountKey = keyof typeof SEED_ACCOUNTS;
