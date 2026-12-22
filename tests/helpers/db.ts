@@ -1,4 +1,4 @@
-import clientPromise from "@/lib/db/mongodb";
+import { getClient } from "@/lib/db/mongodb";
 
 /**
  * Closes the app's shared MongoDB client and clears the global cache so the
@@ -6,7 +6,7 @@ import clientPromise from "@/lib/db/mongodb";
  * a closed one. Call from afterAll in every integration test file.
  */
 export async function closeDbClient(): Promise<void> {
-  const client = await clientPromise;
+  const client = await getClient();
   await client.close();
-  delete global._mongoClientPromise;
+  global._mongoClientPromise = undefined;
 }

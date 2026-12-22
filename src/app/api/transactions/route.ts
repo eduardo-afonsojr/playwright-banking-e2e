@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ObjectId, type Filter } from "mongodb";
+import { routeHandler } from "@/lib/api/route-handler";
 import {
   accountsCollection,
   transactionsCollection,
@@ -20,7 +21,7 @@ import type { TransactionDocument } from "@/types/models";
  *   an empty list with the metadata intact
  * - pageSize: items per page (default 10, max 100)
  */
-export async function GET(request: Request) {
+export const GET = routeHandler(async (request: Request) => {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json(
@@ -126,4 +127,4 @@ export async function GET(request: Request) {
       totalPages: Math.ceil(totalCount / pageSize),
     },
   });
-}
+});

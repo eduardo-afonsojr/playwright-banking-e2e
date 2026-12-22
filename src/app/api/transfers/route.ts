@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { routeHandler } from "@/lib/api/route-handler";
 import { getAuthenticatedUser } from "@/lib/auth/session";
 import { executeTransfer } from "@/lib/transfers/execute";
 import { toAccountDto } from "@/lib/serialize";
 
-export async function POST(request: Request) {
+export const POST = routeHandler(async (request: Request) => {
   const user = await getAuthenticatedUser();
   if (!user) {
     return NextResponse.json(
@@ -62,4 +63,4 @@ export async function POST(request: Request) {
     },
     { status: 201 },
   );
-}
+});

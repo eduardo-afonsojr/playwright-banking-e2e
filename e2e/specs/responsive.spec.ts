@@ -50,6 +50,21 @@ test.describe("Responsive layout", () => {
     }
   });
 
+  test("keeps Log out next to the user name on the narrowest phones", async ({
+    dashboardPage,
+    page,
+  }) => {
+    const { nav } = dashboardPage;
+    await page.setViewportSize({ width: 320, height: 640 });
+    await dashboardPage.goto();
+
+    const user = await nav.userName.boundingBox();
+    const logout = await nav.logoutButton.boundingBox();
+    // Same row: the button starts above the point where the name ends.
+    expect(logout!.y).toBeLessThan(user!.y + user!.height);
+    await expectInsideScreenWidth(nav.logoutButton);
+  });
+
   test("keeps the amount of every transaction on screen", async ({
     historyPage,
   }) => {
