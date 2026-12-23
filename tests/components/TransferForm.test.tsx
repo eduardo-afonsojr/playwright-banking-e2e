@@ -9,6 +9,11 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { TransferForm } from "@/components/TransferForm";
 
+const refresh = jest.fn();
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh }),
+}));
+
 const ACCOUNTS = [
   { id: "a1", name: "Checking", type: "checking", currency: "USD", balance: 2500 },
   { id: "a2", name: "Savings", type: "savings", currency: "USD", balance: 10000.5 },
@@ -83,6 +88,7 @@ describe("TransferForm messages for screen readers", () => {
       "Insufficient funds.",
     );
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
 
@@ -105,13 +111,14 @@ describe("TransferForm balances", () => {
     expect(
       await screen.findByText("Transfer completed successfully."),
     ).toBeInTheDocument();
-    // The card reflects the authoritative balances from the API response,
-    // with no page refresh involved.
+    // The card reflects the authoritative balances from the API response.
     expect(screen.getByTestId("transfer-balances")).toHaveTextContent(
       "Checking: $2,400.00",
     );
     expect(screen.getByTestId("transfer-balances")).toHaveTextContent(
       "Savings: $10,100.50",
     );
+    // Pages cached before the transfer are discarded.
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

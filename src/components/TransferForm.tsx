@@ -1,10 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { formatCurrency } from "@/lib/format";
 import type { AccountDto } from "@/lib/serialize";
 
 export function TransferForm({ accounts }: { accounts: AccountDto[] }) {
+  const router = useRouter();
   const [fromAccountId, setFromAccountId] = useState(accounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(accounts[1]?.id ?? "");
   const [amount, setAmount] = useState("");
@@ -12,9 +14,8 @@ export function TransferForm({ accounts }: { accounts: AccountDto[] }) {
   const [success, setSuccess] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   // The transfer response carries the authoritative new balances, so the
-  // card updates straight from the mutation result. No router.refresh(),
-  // no extra round trip, and no chance of a Suspense boundary remounting
-  // the form and wiping its state.
+  // card updates straight from the mutation result, without waiting for
+  // another server render.
   const [balances, setBalances] = useState<Record<string, number>>(() =>
     Object.fromEntries(accounts.map((account) => [account.id, account.balance])),
   );
@@ -50,6 +51,10 @@ export function TransferForm({ accounts }: { accounts: AccountDto[] }) {
         [data.fromAccount.id]: data.fromAccount.balance,
         [data.toAccount.id]: data.toAccount.balance,
       }));
+      // Drops the pages the router has cached. Without this, the browser's
+      // Back button restores the dashboard and history from before the
+      // transfer.
+      router.refresh();
     } catch {
       // Network-level failure: the request never got a response.
       setError("Transfer failed. Please try again.");
