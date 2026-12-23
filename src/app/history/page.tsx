@@ -25,7 +25,7 @@ interface HistorySearchParams {
 export default async function HistoryPage({
   searchParams,
 }: {
-  searchParams: HistorySearchParams;
+  searchParams: Promise<HistorySearchParams>;
 }) {
   const user = await getAuthenticatedUser();
   if (!user) {
@@ -41,7 +41,7 @@ export default async function HistoryPage({
     userAccounts.map((account) => [account._id.toHexString(), account.name]),
   );
 
-  const { accountId, from, to, page: pageParam } = searchParams;
+  const { accountId, from, to, page: pageParam } = await searchParams;
 
   let accountFilter = userAccounts.map((account) => account._id);
   if (accountId && ObjectId.isValid(accountId)) {

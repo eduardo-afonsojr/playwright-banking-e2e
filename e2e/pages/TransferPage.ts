@@ -4,6 +4,7 @@ import { NavBar } from "./components/NavBar";
 /** Page object for /transfer. */
 export class TransferPage {
   readonly nav: NavBar;
+  readonly heading: Locator;
   readonly fromSelect: Locator;
   readonly toSelect: Locator;
   readonly amountInput: Locator;
@@ -14,6 +15,7 @@ export class TransferPage {
 
   constructor(readonly page: Page) {
     this.nav = new NavBar(page);
+    this.heading = page.getByRole("heading", { name: "Transfer money" });
     this.fromSelect = page.getByTestId("transfer-from");
     this.toSelect = page.getByTestId("transfer-to");
     this.amountInput = page.getByTestId("transfer-amount");
@@ -25,6 +27,7 @@ export class TransferPage {
 
   async goto(): Promise<void> {
     await this.page.goto("/transfer");
+    await this.heading.waitFor();
   }
 
   /** Shortcut button that fills the amount with a share of the balance. */

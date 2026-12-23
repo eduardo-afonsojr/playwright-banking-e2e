@@ -90,7 +90,7 @@ start_server() {
   return 1
 }
 
-gate "Lint" npm run -s lint -- --no-cache
+gate "Lint" npm run -s lint
 gate "Typecheck" npx --no-install tsc --noEmit
 gate "Unit, integration and property tests (Jest)" npm test --silent -- --ci
 

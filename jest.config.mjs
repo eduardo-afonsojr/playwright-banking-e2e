@@ -1,5 +1,9 @@
 import nextJest from "next/jest.js";
 
+// Run through `npm test`, not `npx jest`: the MongoDB driver loads a module
+// with a dynamic import(), which Jest only supports when Node is started with
+// --experimental-vm-modules. Without it, every database test times out.
+
 // next/jest wires up SWC transpilation, tsconfig path aliases (@/...) and
 // Next.js-specific module handling (next/server, next/headers, CSS, etc.).
 const createJestConfig = nextJest({ dir: "./" });

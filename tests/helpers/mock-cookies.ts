@@ -7,7 +7,7 @@
  * Used together with (in the test file):
  *
  *   jest.mock("next/headers", () => ({
- *     cookies: () =>
+ *     cookies: async () =>
  *       jest.requireActual("../helpers/mock-cookies").mockCookieStore(),
  *   }));
  */

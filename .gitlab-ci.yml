@@ -15,7 +15,8 @@
 # - The e2e jobs run in the official Playwright image (browsers preinstalled);
 #   keep its tag in sync with the @playwright/test version in package.json.
 
-image: node:20
+# Same version as .nvmrc.
+image: node:24
 
 stages: [lint, unit, api, e2e, report]
 
