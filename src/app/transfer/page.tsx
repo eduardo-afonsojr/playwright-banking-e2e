@@ -30,8 +30,8 @@ export default async function TransferPage() {
           Move money between your accounts instantly.
         </p>
         {/* Balances card + form live in the client component: the transfer
-            response carries the new balances, so the whole flow updates
-            without another server render. */}
+            response carries the new balances, so the card updates without
+            waiting for another server render. */}
         <TransferForm accounts={userAccounts.map(toAccountDto)} />
       </main>
     </>
