@@ -2,6 +2,7 @@ import {
   MongoClient,
   MongoNetworkError,
   MongoServerSelectionError,
+  type ClientSession,
   type Db,
 } from "mongodb";
 
@@ -51,4 +52,34 @@ export async function getClient(): Promise<MongoClient> {
 
 export async function getDb(): Promise<Db> {
   return (await getClient()).db(dbName);
+}
+
+/**
+ * Runs `work` as a single unit: either all of its writes are saved or none
+ * is. Every operation must receive the session, or it is left out of the
+ * transaction. The driver runs `work` again when another request changes the
+ * same documents, so it must not have side effects outside the database.
+ *
+ * Needs a replica set: a standalone MongoDB has no transactions.
+ */
+export async function runInTransaction<T>(
+  work: (session: ClientSession) => Promise<T>,
+): Promise<T> {
+  const client = await getClient();
+  return client.withSession((session) =>
+    session.withTransaction(async () => {
+      try {
+        return await work(session);
+      } catch (error) {
+        if (!isDatabaseUnavailable(error)) {
+          throw error;
+        }
+        // The driver would retry an outage for two minutes. Nothing has been
+        // saved yet, so it is safe to give up now and let the visitor retry.
+        throw new DatabaseUnavailableError("Lost MongoDB in a transaction", {
+          cause: error,
+        });
+      }
+    }),
+  );
 }
