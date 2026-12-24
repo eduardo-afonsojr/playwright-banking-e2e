@@ -1,7 +1,7 @@
 /**
  * Resets the database to a known, deterministic state used by every test
  * layer (Playwright, Jest integration, Postman/Newman). Safe to run
- * repeatedly: it drops the relevant collections before re-seeding.
+ * repeatedly: it empties the relevant collections before re-seeding.
  *
  * Exposed as plain functions so the CLI script (scripts/seed.ts), the
  * Playwright setup project and the per-worker users of the E2E suite all
@@ -147,12 +147,12 @@ export async function seedDatabase(options?: {
   const db = client.db(dbName);
 
   try {
+    // Emptied rather than dropped: a replica set keeps the files of dropped
+    // collections open for minutes, and a test run that seeds hundreds of
+    // times would exhaust them and crash MongoDB.
     await Promise.all(
       ["users", "accounts", "transactions", "sessions"].map((name) =>
-        db
-          .collection(name)
-          .drop()
-          .catch(() => undefined),
+        db.collection(name).deleteMany({}),
       ),
     );
 

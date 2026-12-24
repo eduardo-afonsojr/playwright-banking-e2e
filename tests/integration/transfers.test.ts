@@ -3,8 +3,14 @@
  * The database is reseeded before each test: transfers mutate balances, so
  * every test starts from the exact same state.
  */
+import { Collection, MongoClient, MongoNetworkError, ObjectId } from "mongodb";
 import { POST as transfersRoute } from "@/app/api/transfers/route";
-import { seedDatabase, SEED_ACCOUNTS } from "@/lib/db/seed";
+import { getDb } from "@/lib/db/mongodb";
+import {
+  seedDatabase,
+  SEED_ACCOUNTS,
+  SEED_TRANSFERS,
+} from "@/lib/db/seed";
 import {
   accountsCollection,
   transactionsCollection,
@@ -40,7 +46,6 @@ async function getAccountIds(): Promise<AccountIds> {
 
 async function getBalance(idHex: string): Promise<number> {
   const accounts = await accountsCollection();
-  const { ObjectId } = await import("mongodb");
   const account = await accounts.findOne({ _id: new ObjectId(idHex) });
   return account!.balance;
 }
@@ -100,8 +105,7 @@ describe("POST /api/transfers", () => {
 
     // Both ledger entries exist for the new transfer.
     const transactions = await transactionsCollection();
-    const { ObjectId } = await import("mongodb");
-    const outgoing = await transactions.findOne({
+      const outgoing = await transactions.findOne({
       accountId: new ObjectId(ids.checking),
       type: "transfer_out",
       amount: 100,
@@ -170,5 +174,116 @@ describe("POST /api/transfers", () => {
       transferRequest({ fromAccountId: ids.checking, amount: "100" }),
     );
     expect(response.status).toBe(400);
+  });
+
+  describe("when it fails halfway", () => {
+    async function expectNothingChanged(): Promise<void> {
+      expect(await getBalance(ids.checking)).toBe(
+        SEED_ACCOUNTS.checking.balance,
+      );
+      expect(await getBalance(ids.savings)).toBe(
+        SEED_ACCOUNTS.savings.balance,
+      );
+      // Every seeded transfer is a debit/credit pair.
+      const transactions = await transactionsCollection();
+      expect(await transactions.countDocuments()).toBe(
+        SEED_TRANSFERS.length * 2,
+      );
+    }
+
+    // MongoDB itself refuses one of the writes, through a validation rule, so
+    // these tests hold no matter how the transfer is implemented.
+    it.each([
+      [
+        "the money cannot reach the destination",
+        "accounts",
+        { balance: { $lte: SEED_ACCOUNTS.savings.balance } },
+      ],
+      [
+        "the history cannot be written",
+        "transactions",
+        { amount: { $ne: 100 } },
+      ],
+    ])("changes nothing if %s", async (_label, collection, validator) => {
+      const db = await getDb();
+      await db.command({ collMod: collection, validator });
+
+      try {
+        await expect(
+          transfersRoute(
+            transferRequest({
+              fromAccountId: ids.checking,
+              toAccountId: ids.savings,
+              amount: 100,
+            }),
+          ),
+        ).rejects.toThrow("Document failed validation");
+      } finally {
+        await db.command({ collMod: collection, validator: {} });
+      }
+
+      await expectNothingChanged();
+    });
+
+    it("changes nothing if the destination is removed meanwhile", async () => {
+      // Removes the account after the transfer has checked that it exists,
+      // right before the writes.
+      const withSession = MongoClient.prototype.withSession;
+      const spy = jest
+        .spyOn(MongoClient.prototype, "withSession")
+        .mockImplementationOnce(async function (this: MongoClient, ...args) {
+          const accounts = await accountsCollection();
+          await accounts.deleteOne({ _id: new ObjectId(ids.savings) });
+          return withSession.apply(this, args);
+        });
+
+      try {
+        const response = await transfersRoute(
+          transferRequest({
+            fromAccountId: ids.checking,
+            toAccountId: ids.savings,
+            amount: 100,
+          }),
+        );
+        expect(response.status).toBe(404);
+        expect(await getBalance(ids.checking)).toBe(
+          SEED_ACCOUNTS.checking.balance,
+        );
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it("answers 503 if the connection drops, and trying again charges once", async () => {
+      const body = {
+        fromAccountId: ids.checking,
+        toAccountId: ids.savings,
+        amount: 100,
+      };
+      const logged = jest.spyOn(console, "error").mockImplementation(() => {});
+      const dropped = new MongoNetworkError("connection closed");
+      dropped.addErrorLabel("TransientTransactionError");
+      const insertMany = jest
+        .spyOn(Collection.prototype, "insertMany")
+        .mockRejectedValueOnce(dropped);
+
+      try {
+        const during = await transfersRoute(transferRequest(body));
+        expect(during.status).toBe(503);
+        await expectNothingChanged();
+
+        const after = await transfersRoute(transferRequest(body));
+        expect(after.status).toBe(201);
+        expect(await getBalance(ids.checking)).toBe(
+          SEED_ACCOUNTS.checking.balance - 100,
+        );
+        expect(await getBalance(ids.savings)).toBe(
+          SEED_ACCOUNTS.savings.balance + 100,
+        );
+      } finally {
+        insertMany.mockRestore();
+        logged.mockRestore();
+      }
+    });
   });
 });

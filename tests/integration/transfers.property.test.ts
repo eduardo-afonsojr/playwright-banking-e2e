@@ -95,7 +95,8 @@ describe("POST /api/transfers properties", () => {
         },
       });
     }
-  });
+    // Each of the 150 transfers waits for the disk, which adds up.
+  }, 30_000);
 
   it("can always transfer out the exact balance the user sees", async () => {
     // What the "Max" button submits: the balance formatted to two decimals.

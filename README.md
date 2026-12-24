@@ -34,7 +34,9 @@ preference. Four API routes back the UI, all MongoDB-backed:
   so neither the text nor the timing reveals who has an account
 - `GET /api/accounts`: the user's accounts and balances
 - `POST /api/transfers`: validates and executes transfers (insufficient
-  funds, negative/zero/sub-cent amounts, same-account, unknown account)
+  funds, negative/zero/sub-cent amounts, same-account, unknown account).
+  Debit, credit and history are saved in one transaction, so a failure
+  halfway through cannot make money disappear
 - `GET /api/transactions`: history with account and date-range filters,
   paginated (`page`/`pageSize`) with a stable sort so debit/credit pairs
   sharing a timestamp never repeat or vanish across page boundaries
@@ -148,6 +150,9 @@ because otherwise Postman silently attaches the logged-in cookie to the
   functions against a real MongoDB: no HTTP server, but real persistence
   and real auth. Each Jest worker gets its own database
   (`banking_test_${JEST_WORKER_ID}`), so test files parallelize safely.
+  To prove that a transfer is all or nothing, the tests make MongoDB itself
+  refuse the credit or the history entries through a validation rule. Before
+  transfers ran in a transaction, a refused credit made $100 disappear.
 - **Newman** exercises the full HTTP surface (serialization, cookies, status
   codes) against a running production build.
 - **Playwright** is reserved for what only a browser can verify: journeys,
@@ -180,7 +185,8 @@ flowchart LR
 ```
 
 Sequential gates ordered by cost: the cheapest checks fail first. Every test
-job gets a health-checked MongoDB 7 service container. The Newman and
+job starts MongoDB 7 from the same `docker-compose.yml` used locally: a
+single-node replica set, because transactions need one. The Newman and
 Playwright stages run against the **production build** (`next build` +
 `next start`), not the dev server. E2E shards emit blob reports that a final
 job merges into a single HTML report, published as an artifact even when a
@@ -197,7 +203,7 @@ equivalences directly in the config:
 |---|---|
 | `needs:` between jobs | `stages:` ordering |
 | `strategy.matrix` shards | `parallel: 2` + `CI_NODE_INDEX/CI_NODE_TOTAL` |
-| service on mapped `localhost` port | service reachable by hostname (`mongo`) |
+| `docker compose up --wait` on `localhost` | `services:` reachable by hostname (`mongo`) |
 | `playwright install --with-deps` | official `mcr.microsoft.com/playwright` image |
 | upload/download artifact actions | `artifacts:` + `needs:` between jobs |
 
@@ -215,10 +221,10 @@ Every run (including pull requests) also uploads it as the
 Prerequisites: Node 24 (see `.nvmrc`), Docker (for MongoDB).
 
 ```bash
-docker compose up -d      # MongoDB 7 on localhost:27017
+docker compose up -d --wait   # MongoDB 7 on localhost:27017
 npm ci
-npm run seed              # reset the database to the known state
-npm run dev               # app on http://localhost:3000
+npm run seed                  # reset the database to the known state
+npm run dev                   # app on http://localhost:3000
 ```
 
 Sign in with `jane.doe` / `Password123!`.
