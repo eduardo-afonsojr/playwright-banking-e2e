@@ -3,6 +3,9 @@ services:
     image: mongo:7
     container_name: banking-mongo
     restart: unless-stopped
+    # Transfers run in a transaction, which MongoDB only offers on a replica
+    # set. One node is enough.
+    command: ["--replSet", "rs0"]
     ports:
       - "27017:27017"
     environment:
@@ -10,7 +13,21 @@ services:
     volumes:
       - mongo-data:/data/db
     healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh --quiet
+      # Creates the replica set on the first start, and reports healthy only
+      # when the database accepts writes: `docker compose up -d --wait`.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - |
+          try {
+            rs.status();
+          } catch {
+            const members = [{ _id: 0, host: "localhost:27017" }];
+            rs.initiate({ _id: "rs0", members });
+          }
+          quit(db.hello().isWritablePrimary ? 0 : 1);
       interval: 5s
       timeout: 5s
       retries: 10

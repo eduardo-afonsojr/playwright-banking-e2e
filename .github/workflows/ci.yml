@@ -32,18 +32,9 @@ jobs:
     name: Unit & integration (Jest)
     needs: lint
     runs-on: ubuntu-latest
-    services:
-      mongo:
-        image: mongo:7
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@v7
+      - run: docker compose up -d --wait
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
@@ -55,18 +46,9 @@ jobs:
     name: API tests (Newman)
     needs: unit-integration
     runs-on: ubuntu-latest
-    services:
-      mongo:
-        image: mongo:7
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@v7
+      - run: docker compose up -d --wait
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
@@ -91,18 +73,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2]
-    services:
-      mongo:
-        image: mongo:7
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@v7
+      - run: docker compose up -d --wait
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc

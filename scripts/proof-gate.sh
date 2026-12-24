@@ -18,7 +18,7 @@ fast=false
 export MONGODB_URI="${MONGODB_URI:-mongodb://localhost:27017}"
 export MONGODB_DB="banking_gate"
 
-# Every test layer drops and reseeds collections. Local databases only: a
+# Every test layer wipes and reseeds the collections. Local databases only: a
 # production URI left in the shell must not reach the seed script.
 if ! [[ "$MONGODB_URI" =~ ^mongodb://(localhost|127\.0\.0\.1)(:([0-9]+))?/?$ ]]; then
   echo "proof-gate: MONGODB_URI is not a local database, refusing to run." >&2
@@ -29,7 +29,16 @@ mongo_port="${BASH_REMATCH[3]:-27017}"
 port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
 if ! port_open "$mongo_port"; then
-  echo "proof-gate: no MongoDB on port $mongo_port. Run: docker compose up -d" >&2
+  echo "proof-gate: no MongoDB on port $mongo_port. Run: docker compose up -d --wait" >&2
+  exit 2
+fi
+# Without a replica set there are no transactions, and every transfer fails.
+if ! node -e '
+  const { MongoClient } = require("mongodb");
+  new MongoClient(process.env.MONGODB_URI).db("admin").command({ hello: 1 })
+    .then(({ setName }) => process.exit(setName ? 0 : 1));
+'; then
+  echo "proof-gate: this MongoDB is not a replica set. Run: docker compose up -d --wait" >&2
   exit 2
 fi
 if ! $fast && port_open 3000; then
