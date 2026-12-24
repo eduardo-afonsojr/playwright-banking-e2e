@@ -49,12 +49,14 @@ fi
 
 if ! $fast; then
   # Checked up front: otherwise every E2E test fails one by one at the end.
-  browser_dir="$(npx --no-install playwright install --dry-run --only-shell chromium |
-    sed -n 's/^ *Install location: *//p' | grep headless_shell || true)"
-  if [ ! -d "$browser_dir" ]; then
-    echo "proof-gate: Playwright's Chromium is missing. Run: npx playwright install chromium" >&2
-    exit 2
-  fi
+  browsers=(chromium firefox webkit)
+  while read -r dir; do
+    if [ ! -d "$dir" ]; then
+      echo "proof-gate: $(basename "$dir") is missing. Run: npx playwright install ${browsers[*]}" >&2
+      exit 2
+    fi
+  done < <(npx --no-install playwright install --dry-run --only-shell "${browsers[@]}" |
+    sed -n 's/^ *Install location: *//p')
 fi
 
 current=""

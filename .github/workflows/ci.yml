@@ -81,7 +81,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run build
       # Playwright's webServer starts `npm run start` itself (CI mode).
       - run: npx playwright test --shard=${{ matrix.shard }}/2

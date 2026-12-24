@@ -1,6 +1,18 @@
+import { mkdirSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
 import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = process.env.BASE_URL ?? "http://localhost:3000";
+
+// macOS 27 denies Firefox its default data folder when it is started from a
+// terminal, and every launch hangs. A folder of its own avoids that. See
+// https://github.com/microsoft/playwright/issues/42768
+const firefoxEnv = { ...process.env };
+if (process.platform === "darwin") {
+  firefoxEnv.CFFIXED_USER_HOME = join(tmpdir(), "playwright-firefox-home");
+  mkdirSync(firefoxEnv.CFFIXED_USER_HOME, { recursive: true });
+}
 
 export default defineConfig({
   testDir: "./e2e",
@@ -29,6 +41,22 @@ export default defineConfig({
       name: "chromium",
       testMatch: /.*\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
+      dependencies: ["setup"],
+    },
+    {
+      name: "firefox",
+      testMatch: /.*\.spec\.ts/,
+      use: {
+        ...devices["Desktop Firefox"],
+        launchOptions: { env: firefoxEnv },
+      },
+      dependencies: ["setup"],
+    },
+    {
+      // The engine behind Safari.
+      name: "webkit",
+      testMatch: /.*\.spec\.ts/,
+      use: { ...devices["Desktop Safari"] },
       dependencies: ["setup"],
     },
     {
