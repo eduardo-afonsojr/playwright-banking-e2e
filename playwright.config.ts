@@ -23,6 +23,9 @@ export default defineConfig({
   // One retry in CI so the trace-on-first-retry artifact gets captured for
   // genuinely flaky failures; locally a failure should fail loudly.
   retries: process.env.CI ? 1 : 0,
+  // The retry is there to collect the trace, not to hide the problem: a test
+  // that only passes the second time still fails the pipeline.
+  failOnFlakyTests: !!process.env.CI,
   // CI runs sharded, so each shard emits a blob report; a follow-up CI job
   // merges the blobs into the single HTML report published as an artifact.
   reporter: process.env.CI

@@ -408,6 +408,10 @@ button:active:not(:disabled) {
   transform: translateY(1px);
 }
 
+.form-lock {
+  display: contents;
+}
+
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;

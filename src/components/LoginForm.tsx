@@ -1,12 +1,17 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useHydrated } from "./useHydrated";
 
 export function LoginForm() {
   const router = useRouter();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const hydrated = useHydrated();
+  // The browser keeps the values, not React state: a password manager or a
+  // fast typist can fill the fields before React controls the page, and state
+  // would never hear about it.
+  const usernameInput = useRef<HTMLInputElement>(null);
+  const passwordInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -19,7 +24,10 @@ export function LoginForm() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({
+          username: usernameInput.current?.value,
+          password: passwordInput.current?.value,
+        }),
       });
 
       if (!response.ok) {
@@ -54,8 +62,7 @@ export function LoginForm() {
         <input
           id="username"
           data-testid="login-username"
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
+          ref={usernameInput}
           autoComplete="username"
           required
         />
@@ -66,8 +73,7 @@ export function LoginForm() {
           id="password"
           type="password"
           data-testid="login-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          ref={passwordInput}
           autoComplete="current-password"
           required
         />
@@ -76,7 +82,7 @@ export function LoginForm() {
         type="submit"
         className="block"
         data-testid="login-submit"
-        disabled={submitting}
+        disabled={submitting || !hydrated}
       >
         {submitting ? "Signing in…" : "Sign in"}
       </button>
