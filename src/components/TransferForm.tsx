@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { formatCurrency } from "@/lib/format";
 import type { AccountDto } from "@/lib/serialize";
+import { useHydrated } from "./useHydrated";
 
 /** crypto.randomUUID() would not work here on plain HTTP outside localhost. */
 function newKey(): string {
@@ -13,6 +14,7 @@ function newKey(): string {
 
 export function TransferForm({ accounts }: { accounts: AccountDto[] }) {
   const router = useRouter();
+  const hydrated = useHydrated();
   const [fromAccountId, setFromAccountId] = useState(accounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(accounts[1]?.id ?? "");
   const [amount, setAmount] = useState("");
@@ -117,6 +119,10 @@ export function TransferForm({ accounts }: { accounts: AccountDto[] }) {
           </div>
         )}
       </div>
+      {/* Locked until React controls the page. A choice made earlier would
+          show on screen and then be silently undone, which could send money
+          from the wrong account. */}
+      <fieldset className="form-lock" disabled={!hydrated}>
       <div className="transfer-row">
         <div className="form-field">
           <label htmlFor="from-account">From</label>
@@ -208,6 +214,7 @@ export function TransferForm({ accounts }: { accounts: AccountDto[] }) {
           >
             {submitting ? "Transferring…" : "Transfer"}
           </button>
+      </fieldset>
         </form>
       </div>
     </>
