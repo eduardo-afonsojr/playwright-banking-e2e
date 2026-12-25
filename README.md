@@ -11,7 +11,7 @@ The point of this repository is the quality layer wrapped around it:
 
 | Layer | Tooling | What it covers |
 |---|---|---|
-| E2E | Playwright + TypeScript, Page Object Model | User journeys (login, accounts, transfers, history filtering) on desktop and phone, failure paths via network interception, accessibility scans |
+| E2E | Playwright + TypeScript, Page Object Model | User journeys (login, accounts, transfers, history filtering) in Chromium, Firefox, WebKit and on a phone, failure paths via network interception, accessibility scans |
 | Unit | Jest | Business rules (transfer validation) in isolation |
 | Integration | Jest + real MongoDB | API route handlers, persistence, auth |
 | Component | Testing Library | Form behavior with mocked boundaries |
@@ -162,6 +162,8 @@ because otherwise Postman silently attaches the logged-in cookie to the
   (readable error, no fake success, form recovers). These specs exposed a
   real bug on their first run: neither form handled network-level failures,
   leaving the user with no feedback at all.
+- **Browsers.** Every spec runs in Chromium, Firefox and WebKit, the engine
+  behind Safari. No spec has a branch or a skip for a specific browser.
 - **Phone layout** is not a separate suite: the same specs run again on a
   360px touch device, and `responsive.spec.ts` checks that nothing falls
   outside the screen. The first run showed that phone users could not see
@@ -238,6 +240,10 @@ npm run proof:fast        # lint, typecheck and Jest only
 
 It stops at the first failure, uses its own database (`banking_gate`) and
 refuses to run unless `MONGODB_URI` points at localhost.
+
+The E2E tests need the browsers installed once, with
+`npx playwright install chromium firefox webkit`. To test in a single one, run
+`npm run test:e2e -- --project=webkit`.
 
 Each test layer independently:
 
