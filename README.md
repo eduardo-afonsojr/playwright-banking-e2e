@@ -21,6 +21,7 @@ it comes back.
 |---|---|
 | Ten simultaneous $1,000 transfers took a $2,500 account to -$3,500 | [Property test](tests/integration/transfers.property.test.ts) with concurrent requests |
 | A failure halfway through a transfer made $100 disappear | [Integration test](tests/integration/transfers.test.ts) where MongoDB itself refuses the second write |
+| Retrying a transfer whose response was lost charged the user twice | [E2E test](e2e/specs/failure-paths.spec.ts) that drops the response after the server saves it |
 | 13% of valid amounts were rejected, $1.10 among them | [Property test](tests/unit/transfer-validation.property.test.ts) over one million amounts |
 | The Back button showed the balance from before the transfer | [E2E test](e2e/specs/back-button.spec.ts) |
 | Phone users could not see transaction amounts | [Layout test](e2e/specs/responsive.spec.ts) on a 360px screen |

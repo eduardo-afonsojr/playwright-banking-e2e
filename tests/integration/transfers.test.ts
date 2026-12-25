@@ -50,8 +50,12 @@ async function getBalance(idHex: string): Promise<number> {
   return account!.balance;
 }
 
-function transferRequest(body: unknown): Request {
-  return jsonRequest("/api/transfers", "POST", body);
+function transferRequest(body: unknown, idempotencyKey?: string): Request {
+  const request = jsonRequest("/api/transfers", "POST", body);
+  if (idempotencyKey !== undefined) {
+    request.headers.set("Idempotency-Key", idempotencyKey);
+  }
+  return request;
 }
 
 let ids: AccountIds;
@@ -284,6 +288,84 @@ describe("POST /api/transfers", () => {
         insertMany.mockRestore();
         logged.mockRestore();
       }
+    });
+  });
+
+  describe("when the same transfer is sent again", () => {
+    const send = (amount: number, key: string) =>
+      transfersRoute(
+        transferRequest(
+          { fromAccountId: ids.checking, toAccountId: ids.savings, amount },
+          key,
+        ),
+      );
+
+    async function expectMovedOnce(amount: number): Promise<void> {
+      expect(await getBalance(ids.checking)).toBe(
+        SEED_ACCOUNTS.checking.balance - amount,
+      );
+      expect(await getBalance(ids.savings)).toBe(
+        SEED_ACCOUNTS.savings.balance + amount,
+      );
+      const transactions = await transactionsCollection();
+      expect(await transactions.countDocuments()).toBe(
+        SEED_TRANSFERS.length * 2 + 2,
+      );
+    }
+
+    // The whole balance is the hard case: by the second request there is no
+    // money left, and it must still answer success.
+    it.each([100, SEED_ACCOUNTS.checking.balance])(
+      "moves $%d once and answers success both times",
+      async (amount) => {
+        const first = await send(amount, "key-1");
+        const second = await send(amount, "key-1");
+
+        expect([first.status, second.status]).toEqual([201, 201]);
+        expect(await second.json()).toEqual(await first.json());
+        await expectMovedOnce(amount);
+      },
+    );
+
+    it.each([100, SEED_ACCOUNTS.checking.balance])(
+      "moves $%d once when the requests arrive together",
+      async (amount) => {
+        const responses = await Promise.all(
+          Array.from({ length: 5 }, () => send(amount, "key-1")),
+        );
+
+        expect(responses.map(({ status }) => status)).toEqual(
+          Array(5).fill(201),
+        );
+        await expectMovedOnce(amount);
+      },
+    );
+
+    it("treats another key as another transfer", async () => {
+      await send(50, "key-1");
+      await send(50, "key-2");
+      expect(await getBalance(ids.checking)).toBe(
+        SEED_ACCOUNTS.checking.balance - 100,
+      );
+    });
+
+    it("refuses a key already used for a different transfer", async () => {
+      await send(100, "key-1");
+      const response = await send(200, "key-1");
+
+      expect(response.status).toBe(422);
+      expect((await response.json()).code).toBe("IDEMPOTENCY_KEY_REUSED");
+      await expectMovedOnce(100);
+    });
+
+    it("does not use up the key when the transfer is refused", async () => {
+      expect((await send(999_999, "key-1")).status).toBe(400);
+      expect((await send(100, "key-1")).status).toBe(201);
+      await expectMovedOnce(100);
+    });
+
+    it.each(["", "x".repeat(101)])("rejects an invalid key", async (key) => {
+      expect((await send(100, key)).status).toBe(400);
     });
   });
 });

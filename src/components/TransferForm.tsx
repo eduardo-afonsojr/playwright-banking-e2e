@@ -1,9 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { formatCurrency } from "@/lib/format";
 import type { AccountDto } from "@/lib/serialize";
+
+/** crypto.randomUUID() would not work here on plain HTTP outside localhost. */
+function newKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 export function TransferForm({ accounts }: { accounts: AccountDto[] }) {
   const router = useRouter();
@@ -20,21 +26,34 @@ export function TransferForm({ accounts }: { accounts: AccountDto[] }) {
     Object.fromEntries(accounts.map((account) => [account.id, account.balance])),
   );
 
+  // The last transfer without a confirmed success. An error does not prove that
+  // the money stayed put (the response may have been lost), so retrying the
+  // same transfer repeats its key and the server moves the money only once.
+  const unconfirmed = useRef<{ body: string; key: string } | null>(null);
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setSuccess(null);
     setSubmitting(true);
 
+    const body = JSON.stringify({
+      fromAccountId,
+      toAccountId,
+      amount: Number(amount),
+    });
+    if (unconfirmed.current?.body !== body) {
+      unconfirmed.current = { body, key: newKey() };
+    }
+
     try {
       const response = await fetch("/api/transfers", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fromAccountId,
-          toAccountId,
-          amount: Number(amount),
-        }),
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": unconfirmed.current.key,
+        },
+        body,
       });
 
       const data = await response.json().catch(() => null);
@@ -44,6 +63,7 @@ export function TransferForm({ accounts }: { accounts: AccountDto[] }) {
         return;
       }
 
+      unconfirmed.current = null;
       setSuccess("Transfer completed successfully.");
       setAmount("");
       setBalances((previous) => ({

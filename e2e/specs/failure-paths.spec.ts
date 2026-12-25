@@ -1,5 +1,6 @@
 import { test, expect } from "../fixtures/test";
 import { ANONYMOUS, SEED_USER, SEED_ACCOUNTS } from "../fixtures/test-data";
+import { formatCurrency } from "../../src/lib/format";
 
 const CHECKING = SEED_ACCOUNTS.checking.name;
 const SAVINGS = SEED_ACCOUNTS.savings.name;
@@ -108,6 +109,36 @@ test.describe("Transfer failure paths", () => {
       "Transfer failed. Please try again.",
     );
     await expect(transferPage.successMessage).not.toBeVisible();
+  });
+
+  test("charges once when the response is lost and the user tries again", async ({
+    transferPage,
+    page,
+  }) => {
+    // The server saves the transfer, but the answer never arrives.
+    await page.route(
+      "**/api/transfers",
+      async (route) => {
+        await route.fetch();
+        await route.abort("connectionfailed");
+      },
+      { times: 1 },
+    );
+
+    await transferPage.goto();
+    await transferPage.submitTransfer({
+      from: CHECKING,
+      to: SAVINGS,
+      amount: "100",
+    });
+    await expect(transferPage.errorMessage).toBeVisible();
+
+    await transferPage.submitButton.click();
+
+    await expect(transferPage.successMessage).toBeVisible();
+    await expect(transferPage.balances).toContainText(
+      `${CHECKING}: ${formatCurrency(SEED_ACCOUNTS.checking.balance - 100)}`,
+    );
   });
 
   test("disables the submit button while the transfer is in flight", async ({

@@ -39,3 +39,14 @@ export interface SessionDocument {
   createdAt: Date;
   expiresAt: Date;
 }
+
+/** A completed transfer, remembered so that repeating it moves nothing. */
+export interface IdempotencyKeyDocument {
+  /** User id and key together: a key only means something to its owner. */
+  _id: string;
+  userId: ObjectId;
+  fromAccountId: ObjectId;
+  toAccountId: ObjectId;
+  amount: number;
+  createdAt: Date;
+}

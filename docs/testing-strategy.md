@@ -19,7 +19,8 @@ preference. Four API routes back the UI, all MongoDB-backed:
 - `POST /api/transfers`: validates and executes transfers (insufficient
   funds, negative/zero/sub-cent amounts, same-account, unknown account).
   Debit, credit and history are saved in one transaction, so a failure
-  halfway through cannot make money disappear
+  halfway through cannot make money disappear. An optional `Idempotency-Key`
+  header makes retries safe: the same key never moves money twice
 - `GET /api/transactions`: history with account and date-range filters,
   paginated (`page`/`pageSize`) with a stable sort so debit/credit pairs
   sharing a timestamp never repeat or vanish across page boundaries

@@ -122,3 +122,42 @@ describe("TransferForm balances", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("TransferForm idempotency key", () => {
+  it("repeats the key only when retrying the same transfer", async () => {
+    const user = userEvent.setup();
+    const succeed = {
+      ok: true,
+      json: async () => ({ fromAccount: ACCOUNTS[0], toAccount: ACCOUNTS[1] }),
+    };
+    const request = jest
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValue(succeed);
+    global.fetch = request as unknown as typeof fetch;
+    render(<TransferForm accounts={ACCOUNTS} />);
+    const amount = screen.getByLabelText("Amount (USD)");
+    const submit = screen.getByRole("button", { name: "Transfer" });
+
+    await user.type(amount, "100");
+    await user.click(submit); // Fails.
+    await screen.findByRole("alert");
+    await user.click(submit); // Same transfer, fails again.
+    await screen.findByRole("alert");
+    await user.clear(amount);
+    await user.type(amount, "200");
+    await user.click(submit); // Another amount, succeeds.
+    await screen.findByText("Transfer completed successfully.");
+    await user.type(amount, "200");
+    await user.click(submit); // A new transfer that happens to be equal.
+    await screen.findByText("Transfer completed successfully.");
+
+    const keys = request.mock.calls.map(
+      ([, options]) => options.headers["Idempotency-Key"],
+    );
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    expect(new Set(keys).size).toBe(3);
+  });
+});

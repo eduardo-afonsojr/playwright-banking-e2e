@@ -1,6 +1,7 @@
-import { ObjectId } from "mongodb";
+import { ObjectId, type ClientSession } from "mongodb";
 import {
   accountsCollection,
+  idempotencyKeysCollection,
   transactionsCollection,
 } from "@/lib/db/collections";
 import { runInTransaction } from "@/lib/db/mongodb";
@@ -42,14 +43,19 @@ function addToBalance(amount: number) {
  *
  * The debit, the credit and the two history entries are saved together or not
  * at all, so a failure halfway through cannot make money disappear.
+ *
+ * A transfer repeated with the same idempotency key answers with success and
+ * the current balances, without moving money again. The key is saved in the same transaction,
+ * so it exists only if the transfer does.
  */
 export async function executeTransfer(params: {
   userId: ObjectId;
   fromAccountId: string;
   toAccountId: string;
   amount: number;
+  idempotencyKey?: string;
 }): Promise<TransferResult> {
-  const { userId, fromAccountId, toAccountId, amount } = params;
+  const { userId, fromAccountId, toAccountId, amount, idempotencyKey } = params;
 
   if (!ObjectId.isValid(fromAccountId) || !ObjectId.isValid(toAccountId)) {
     return ACCOUNT_NOT_FOUND;
@@ -63,6 +69,43 @@ export async function executeTransfer(params: {
 
   if (!fromAccount || !toAccount) {
     return ACCOUNT_NOT_FOUND;
+  }
+
+  const keys = await idempotencyKeysCollection();
+  const keyId = idempotencyKey && `${userId.toHexString()}:${idempotencyKey}`;
+
+  /** The answer for a key that was already used, or null for a new one. */
+  async function findPrevious(
+    session?: ClientSession,
+  ): Promise<TransferResult | null> {
+    const used = keyId && (await keys.findOne({ _id: keyId }, { session }));
+    if (!used) {
+      return null;
+    }
+    if (
+      !used.fromAccountId.equals(fromAccountId) ||
+      !used.toAccountId.equals(toAccountId) ||
+      used.amount !== amount
+    ) {
+      return {
+        ok: false,
+        status: 422,
+        code: "IDEMPOTENCY_KEY_REUSED",
+        message: "This idempotency key was used for a different transfer.",
+      };
+    }
+    const from = await accounts.findOne({ _id: used.fromAccountId }, { session });
+    const to = await accounts.findOne({ _id: used.toAccountId }, { session });
+    return from && to
+      ? { ok: true, fromAccount: from, toAccount: to }
+      : ACCOUNT_NOT_FOUND;
+  }
+
+  // Before the validation: the first request may have spent the whole
+  // balance, and its repetition must not be refused for lack of funds.
+  const previous = await findPrevious();
+  if (previous) {
+    return previous;
   }
 
   const validation = validateTransfer({
@@ -85,6 +128,12 @@ export async function executeTransfer(params: {
   const createdAt = new Date();
 
   return runInTransaction(async (session) => {
+    // Again, now safe from an identical request running at the same time.
+    const completed = await findPrevious(session);
+    if (completed) {
+      return completed;
+    }
+
     // The balance validated above may already be stale, so the debit checks
     // the funds again in the same operation that spends them.
     const updatedFrom = await accounts.findOneAndUpdate(
@@ -130,6 +179,20 @@ export async function executeTransfer(params: {
       ],
       { session },
     );
+
+    if (keyId) {
+      await keys.insertOne(
+        {
+          _id: keyId,
+          userId,
+          fromAccountId: fromAccount._id,
+          toAccountId: toAccount._id,
+          amount,
+          createdAt,
+        },
+        { session },
+      );
+    }
 
     return { ok: true, fromAccount: updatedFrom, toAccount: updatedTo };
   });
