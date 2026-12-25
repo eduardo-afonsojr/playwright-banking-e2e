@@ -4,6 +4,8 @@ import { getAuthenticatedUser } from "@/lib/auth/session";
 import { executeTransfer } from "@/lib/transfers/execute";
 import { toAccountDto } from "@/lib/serialize";
 
+const MAX_KEY_LENGTH = 100;
+
 export const POST = routeHandler(async (request: Request) => {
   const user = await getAuthenticatedUser();
   if (!user) {
@@ -42,11 +44,23 @@ export const POST = routeHandler(async (request: Request) => {
     );
   }
 
+  const idempotencyKey = request.headers.get("Idempotency-Key") ?? undefined;
+  if (
+    idempotencyKey !== undefined &&
+    (idempotencyKey === "" || idempotencyKey.length > MAX_KEY_LENGTH)
+  ) {
+    return NextResponse.json(
+      { error: `Idempotency-Key must have 1 to ${MAX_KEY_LENGTH} characters.` },
+      { status: 400 },
+    );
+  }
+
   const result = await executeTransfer({
     userId: user._id,
     fromAccountId,
     toAccountId,
     amount,
+    idempotencyKey,
   });
 
   if (!result.ok) {

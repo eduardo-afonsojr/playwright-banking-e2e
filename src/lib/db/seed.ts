@@ -70,6 +70,7 @@ export async function resetAccounts(db: Db, userId: ObjectId): Promise<number> {
     accountId: { $in: previous.map((account) => account._id) },
   });
   await accounts.deleteMany({ userId });
+  await db.collection("idempotencyKeys").deleteMany({ userId });
 
   const accountIds = {
     checking: new ObjectId(),
@@ -151,9 +152,13 @@ export async function seedDatabase(options?: {
     // collections open for minutes, and a test run that seeds hundreds of
     // times would exhaust them and crash MongoDB.
     await Promise.all(
-      ["users", "accounts", "transactions", "sessions"].map((name) =>
-        db.collection(name).deleteMany({}),
-      ),
+      [
+        "users",
+        "accounts",
+        "transactions",
+        "sessions",
+        "idempotencyKeys",
+      ].map((name) => db.collection(name).deleteMany({})),
     );
 
     await db

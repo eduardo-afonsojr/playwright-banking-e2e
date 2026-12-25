@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "9f1c1a52-4a1a-4a5e-9a7e-banking-e2e",
     "name": "Mini Bank API",
-    "description": "API tests for the Mini Bank demo app, run via Newman.\n\nConventions:\n- The automatic cookie jar is disabled on every request (protocolProfileBehavior.disableCookies), so authentication is always explicit: the login request stores the session token in a collection variable and authenticated requests send it in a Cookie header. This keeps the unauthenticated 401 tests deterministic regardless of request order.\n- The run assumes a freshly seeded database (`npm run seed`); `npm run test:api` does this automatically. Counts and balances asserted here derive from the seed state plus the single successful transfer this collection performs.",
+    "description": "API tests for the Mini Bank demo app, run via Newman.\n\nConventions:\n- The automatic cookie jar is disabled on every request (protocolProfileBehavior.disableCookies), so authentication is always explicit: the login request stores the session token in a collection variable and authenticated requests send it in a Cookie header. This keeps the unauthenticated 401 tests deterministic regardless of request order.\n- The run assumes a freshly seeded database (`npm run seed`); `npm run test:api` does this automatically. Counts and balances asserted here derive from the seed state plus the two transfers this collection completes (the repeated one must not count).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -297,6 +297,112 @@
           }
         },
         {
+          "name": "Transfer: with an idempotency key",
+          "protocolProfileBehavior": { "disableCookies": true },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set(\"keyedTransferResponse\", pm.response.text());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Cookie", "value": "session_token={{sessionToken}}" },
+              { "key": "Idempotency-Key", "value": "newman-transfer-1" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fromAccountId\": \"{{checkingAccountId}}\", \"toAccountId\": \"{{savingsAccountId}}\", \"amount\": 1}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            }
+          }
+        },
+        {
+          "name": "Transfer: same key again",
+          "protocolProfileBehavior": { "disableCookies": true },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns the same balances without moving money again\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.text()).to.eql(pm.collectionVariables.get(\"keyedTransferResponse\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Cookie", "value": "session_token={{sessionToken}}" },
+              { "key": "Idempotency-Key", "value": "newman-transfer-1" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fromAccountId\": \"{{checkingAccountId}}\", \"toAccountId\": \"{{savingsAccountId}}\", \"amount\": 1}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            }
+          }
+        },
+        {
+          "name": "Transfer: key reused for another amount",
+          "protocolProfileBehavior": { "disableCookies": true },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 422 with IDEMPOTENCY_KEY_REUSED\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "    pm.expect(pm.response.json().code).to.eql(\"IDEMPOTENCY_KEY_REUSED\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Cookie", "value": "session_token={{sessionToken}}" },
+              { "key": "Idempotency-Key", "value": "newman-transfer-1" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fromAccountId\": \"{{checkingAccountId}}\", \"toAccountId\": \"{{savingsAccountId}}\", \"amount\": 2}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            }
+          }
+        },
+        {
           "name": "Transfer: insufficient funds",
           "protocolProfileBehavior": { "disableCookies": true },
           "event": [
@@ -546,12 +652,12 @@
                   "const body = pm.response.json();",
                   "const transactions = body.transactions;",
                   "",
-                  "pm.test(\"returns one page and counts the 12 seeded entries plus this run's transfer pair\", function () {",
+                  "pm.test(\"returns one page and counts the 12 seeded entries plus this run's two transfer pairs\", function () {",
                   "    pm.expect(transactions).to.have.lengthOf(10);",
                   "    pm.expect(body.pagination).to.eql({",
                   "        page: 1,",
                   "        pageSize: 10,",
-                  "        totalCount: 14,",
+                  "        totalCount: 16,",
                   "        totalPages: 2",
                   "    });",
                   "});",
@@ -600,9 +706,9 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "",
-                  "pm.test(\"returns the 4 remaining entries with page metadata\", function () {",
+                  "pm.test(\"returns the 6 remaining entries with page metadata\", function () {",
                   "    const body = pm.response.json();",
-                  "    pm.expect(body.transactions).to.have.lengthOf(4);",
+                  "    pm.expect(body.transactions).to.have.lengthOf(6);",
                   "    pm.expect(body.pagination.page).to.eql(2);",
                   "    pm.expect(body.pagination.totalPages).to.eql(2);",
                   "});"
@@ -668,8 +774,8 @@
                   "pm.test(\"only returns entries for the requested account\", function () {",
                   "    const transactions = pm.response.json().transactions;",
                   "    const checkingId = pm.collectionVariables.get(\"checkingAccountId\");",
-                  "    // 6 seeded transfers + this run's transfer, one entry each.",
-                  "    pm.expect(transactions).to.have.lengthOf(7);",
+                  "    // 6 seeded transfers + this run's two, one entry each.",
+                  "    pm.expect(transactions).to.have.lengthOf(8);",
                   "    transactions.forEach(t => pm.expect(t.accountId).to.eql(checkingId));",
                   "});"
                 ]
@@ -699,7 +805,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "// [30 days ago, yesterday] excludes both the 35-day-old seeded",
-                  "// transfer and the pair created by this run (dated today).",
+                  "// transfer and the pairs created by this run (dated today).",
                   "function isoDaysAgo(days) {",
                   "    const d = new Date();",
                   "    d.setDate(d.getDate() - days);",

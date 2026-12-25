@@ -2,6 +2,7 @@ import type { Collection } from "mongodb";
 import { getDb } from "./mongodb";
 import type {
   AccountDocument,
+  IdempotencyKeyDocument,
   SessionDocument,
   TransactionDocument,
   UserDocument,
@@ -31,4 +32,11 @@ export async function sessionsCollection(): Promise<
 > {
   const db = await getDb();
   return db.collection<SessionDocument>("sessions");
+}
+
+export async function idempotencyKeysCollection(): Promise<
+  Collection<IdempotencyKeyDocument>
+> {
+  const db = await getDb();
+  return db.collection<IdempotencyKeyDocument>("idempotencyKeys");
 }
